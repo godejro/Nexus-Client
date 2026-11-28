@@ -339,7 +339,59 @@ end
 controller = Controller:new()
 controller:setUI('options')
 
+-- Frame limits: the user's limit while the window is focused, a lower one
+-- while it is in the background. Focus has no event in Lua, so it is checked
+-- twice a second (one cheap call).
+local foregroundFps = 0
+local inactiveFps = 30
+local lastFocus = nil
+local focusWatchEvent = nil
+
+local function windowFocused()
+    if g_window.hasFocus then return g_window.hasFocus() end
+    return true
+end
+
+function applyFrameLimit()
+    local fps = foregroundFps
+    if inactiveFps > 0 and not windowFocused() then
+        fps = foregroundFps > 0 and math.min(foregroundFps, inactiveFps) or inactiveFps
+    end
+    if g_app.getMaxFps() ~= fps then
+        g_app.setMaxFps(fps)
+    end
+end
+
+function setForegroundFrameLimit(fps)
+    foregroundFps = fps or 0
+    applyFrameLimit()
+end
+
+function setInactiveFrameLimit(fps)
+    inactiveFps = fps or 0
+    applyFrameLimit()
+end
+
+local function startFocusWatch()
+    if focusWatchEvent then return end
+    focusWatchEvent = cycleEvent(function()
+        local focused = windowFocused()
+        if focused ~= lastFocus then
+            lastFocus = focused
+            applyFrameLimit()
+        end
+    end, 500)
+end
+
+local function stopFocusWatch()
+    if focusWatchEvent then
+        removeEvent(focusWatchEvent)
+        focusWatchEvent = nil
+    end
+end
+
 function controller:onInit()
+    startFocusWatch()
     -- "Press CTRL to Drag Complete Stacks" replaces "Move stacks directly"
     -- (its inverse): keep what the player had chosen before.
     if not g_settings.exists('ctrlDragStacks') then
@@ -443,6 +495,7 @@ function controller:onInit()
 end
 
 function controller:onTerminate()
+    stopFocusWatch()
     -- Make sure all settings are saved before terminating
     if settingsSaveEvent then
         removeEvent(settingsSaveEvent)

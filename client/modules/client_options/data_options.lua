@@ -218,7 +218,24 @@ return {
             end
 
             panels.graphicsPanel:recursiveGetChildById('backgroundFrameRate'):setText(tr('Game framerate limit: %s', text))
-            g_app.setMaxFps(v)
+            local apply = (modules.client_options and modules.client_options.setForegroundFrameLimit) or setForegroundFrameLimit
+            if apply then apply(v) else g_app.setMaxFps(v) end
+        end
+    },
+    -- Frame limit while the client window is not focused (another window in
+    -- front, a second client, the bot running in the background). Rendering
+    -- 250+ frames nobody looks at is most of the CPU a background client uses.
+    -- Game logic and the bot do not depend on it. 61 = off.
+    inactiveFrameRate                 = {
+        value = 30,
+        action = function(value, options, controller, panels, extraWidgets)
+            local off = value <= 0 or value >= 61
+            local widget = panels.graphicsPanel and panels.graphicsPanel:recursiveGetChildById('inactiveFrameRate')
+            if widget then
+                widget:setText(tr('Framerate limit in background: %s', off and tr('off') or value))
+            end
+            local apply = (modules.client_options and modules.client_options.setInactiveFrameLimit) or setInactiveFrameLimit
+            if apply then apply(off and 0 or value) end
         end
     },
     enableAudio                       = {

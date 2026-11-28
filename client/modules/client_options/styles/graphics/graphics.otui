@@ -34,7 +34,7 @@ UIWidget
     anchors.right: parent.right
     anchors.top: prev.bottom
     margin-top: 5
-    height:55
+    height:82
     
     OptionCheckBoxMarked
       id: vsync
@@ -58,6 +58,20 @@ UIWidget
         end
 
         self:setText(tr('Game framerate limit: %s', text))
+
+    OptionScaleScroll
+      id: inactiveFrameRate
+      !text: tr('Framerate limit in background: %s', 30)
+      !tooltip: tr('Limit used while the client window is not focused (another window in front, a second client, the bot in the background). Saves CPU; the game and the bot keep running at full speed. Far right = off.')
+      anchors.top: prev.bottom
+      margin-top: 5
+      &minimumScrollValue: 5
+      &maximumScrollValue: 61
+      &scrollSize: 21
+      @onSetup: |
+        local value = modules.client_options.getOption('inactiveFrameRate')
+        local text = (value <= 0 or value >= 61) and tr('off') or value
+        self:setText(tr('Framerate limit in background: %s', text))
 
   SmallReversedQtPanel
     anchors.left: parent.left
