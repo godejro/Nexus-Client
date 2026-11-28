@@ -332,11 +332,24 @@ function WalkController:onGameEnd()
     stopSmartWalk()
 end
 
+--- Letter keys (WASD, QEZC) walk only with chat off. With chat on they type,
+--- whichever module bound them, as in Tibia.
+local function isLetterKey(key)
+    return type(key) == 'string' and key:match('^%a$') ~= nil
+end
+
+local function chatBlocksKey(key)
+    if not isLetterKey(key) then return false end
+    local console = modules.game_console
+    return console and console.isChatEnabled and console.isChatEnabled() or false
+end
+
 --- Utility functions for binding and unbinding keys.
 function bindWalkKey(key, dir)
     local gameRootPanel = modules.game_interface.getRootPanel()
 
     g_keyboard.bindKeyDown(key, function()
+        if chatBlocksKey(key) then return false end
         g_keyboard.setKeyDelay(key, 1)
         changeWalkDir(dir)
     end, gameRootPanel, true)
@@ -346,7 +359,10 @@ function bindWalkKey(key, dir)
         changeWalkDir(dir, true)
     end, gameRootPanel, true)
 
-    g_keyboard.bindKeyPress(key, function() smartWalk(dir) end, gameRootPanel)
+    g_keyboard.bindKeyPress(key, function()
+        if chatBlocksKey(key) then return false end
+        smartWalk(dir)
+    end, gameRootPanel)
 end
 
 function bindTurnKey(key, dir)
