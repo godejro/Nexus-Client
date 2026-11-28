@@ -1024,7 +1024,66 @@ function refreshContainerPages(container)
     end
 end
 
+-- Containers the bot opens only to read or sort them: open on the server, so
+-- the bot sees their items, but without a visible window. "Show bot
+-- containers" in Options > Interface shows them. A container the player
+-- opens himself is never hidden.
+local HIDDEN_REQUEST_MS = 4000
+local hiddenRequests = {}
+local showHiddenContainers = false
+
+local function applyHidden(container)
+    local window = container and container.window
+    if not window or window:isDestroyed() then return end
+    if container.nexusHidden and not showHiddenContainers then
+        window:hide()
+    elseif not window:isVisible() and container.nexusHidden then
+        window:show()
+    end
+end
+
+function openHidden(item, previousContainer)
+    if not item or not g_game.isOnline() then return false end
+    hiddenRequests[item:getId()] = g_clock.millis() + HIDDEN_REQUEST_MS
+    if g_game.open then
+        return g_game.open(item, previousContainer) ~= false
+    end
+    return g_game.use(item) ~= false
+end
+
+function isHidden(container)
+    return container and container.nexusHidden == true or false
+end
+
+function setShowHidden(value)
+    showHiddenContainers = value == true
+    for _, container in pairs(g_game.getContainers() or {}) do
+        applyHidden(container)
+    end
+end
+
+local function takeHiddenRequest(container)
+    local item = container:getContainerItem()
+    local id = item and item:getId()
+    local expires = id and hiddenRequests[id]
+    if not expires then return false end
+    hiddenRequests[id] = nil
+    return g_clock.millis() <= expires
+end
+
 function onContainerOpen(container, previousContainer)
+    local wantHidden = takeHiddenRequest(container)
+    if previousContainer and previousContainer.nexusHidden and not wantHidden then
+        -- The player navigated inside a container shown via "Show bot containers".
+        container.nexusHidden = nil
+    else
+        container.nexusHidden = wantHidden or nil
+    end
+    nexusOpenContainer(container, previousContainer)
+    applyHidden(container)
+end
+
+function nexusOpenContainer(container, previousContainer)
     if previousContainer and reuseContainerWindow(container, previousContainer) then
         return
     end

@@ -226,6 +226,16 @@ return {
     -- front, a second client, the bot running in the background). Rendering
     -- 250+ frames nobody looks at is most of the CPU a background client uses.
     -- Game logic and the bot do not depend on it. 61 = off.
+    -- Containers the bot opened only to read or sort them are hidden; this
+    -- shows them (handy to check what the bot keeps open).
+    showBotContainers                 = {
+        value = false,
+        action = function(value, options, controller, panels, extraWidgets)
+            if modules.game_containers and modules.game_containers.setShowHidden then
+                modules.game_containers.setShowHidden(value)
+            end
+        end
+    },
     inactiveFrameRate                 = {
         value = 30,
         action = function(value, options, controller, panels, extraWidgets)

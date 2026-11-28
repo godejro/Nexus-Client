@@ -62,6 +62,18 @@ UIWidget
     SmallReversedQtPanel
       anchors.left: parent.left
       anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 7
+      height: 22
+
+      OptionCheckBox
+        id: showBotContainers
+        !text: tr('Show bot containers')
+        !tooltip: tr('Show backpacks the bot opened in the background to count or sort items. Off: they stay open but hidden.')
+
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
       anchors.top: parent.top
       anchors.top: prev.bottom
       margin-top: 7
