@@ -7,7 +7,6 @@ local DEFAULT_DELAY = 100
 local MIN_DELAY = 0
 local MAX_DELAY = 2000
 local CONFIRM_TIMEOUT = 4000
-local MAX_RETRIES = 1
 local DELAY_SETTING = 'nexusNpcSellAllDelayFast'
 
 local function blockedSet(controller)
@@ -341,10 +340,18 @@ function controllerNpcTrader:sellAllRefresh()
     end
 end
 
+local function dropTextHook(controller)
+    if controller.quickSellTextHook then
+        disconnect(g_game, { onTextMessage = controller.quickSellTextHook })
+        controller.quickSellTextHook = nil
+    end
+end
+
 function controllerNpcTrader:finishSellAll(message)
     local sale = self.quickSale
     if sale then clearSaleTimer(sale) end
     self.quickSale = nil
+    dropTextHook(self)
     local ui = self.quickSell
     if not ui then return end
     ui.finished = true
@@ -355,7 +362,56 @@ function controllerNpcTrader:finishSellAll(message)
     self:sellAllRefresh()
 end
 
--- Picks the next selected entry that still has something to sell and sends one request for it.
+-- Every request waits for the server: a goods update with less stock means
+-- it was sold; "You are exhausted." / "Sorry, not possible." or no answer
+-- means it was refused, and the same item is sent again a bit later. The
+-- gap between requests grows when the server refuses and shrinks again
+-- after accepted sales, so it settles at what each server allows. The
+-- learned gap is kept for the session.
+local RETRY_LIMIT = 6
+local BACKOFF_MIN = 300
+local REFUSED_TEXTS = { 'exhausted', 'not possible' }
+local learnedDelay = 0
+
+local function isRefusal(text)
+    text = tostring(text or ''):lower()
+    for _, part in ipairs(REFUSED_TEXTS) do
+        if text:find(part, 1, true) then return true end
+    end
+    return false
+end
+
+local function currentGap(sale)
+    return math.max(sale.delay, learnedDelay)
+end
+
+function controllerNpcTrader:scheduleQuickSale(sale, wait)
+    clearSaleTimer(sale)
+    sale.timer = scheduleEvent(function()
+        if self.quickSale == sale then
+            sale.timer = nil
+            self:sendNextQuickSale()
+        end
+    end, wait)
+end
+
+-- The server refused or did not answer: try the same item again later.
+function controllerNpcTrader:quickSaleRefused(sale)
+    if not sale.waiting then return end
+    clearSaleTimer(sale)
+    sale.waiting = false
+    local entry = sale.current
+    entry.attempts = (entry.attempts or 0) + 1
+    learnedDelay = math.min(MAX_DELAY, math.max(BACKOFF_MIN, currentGap(sale) * 2))
+    if entry.attempts >= RETRY_LIMIT then
+        -- This item keeps being refused: leave it and go on.
+        sale.skipped = sale.skipped + 1
+        sale.index = sale.index + 1
+    end
+    self:sellAllRefresh()
+    self:scheduleQuickSale(sale, currentGap(sale))
+end
+
 function controllerNpcTrader:sendNextQuickSale()
     local sale = self.quickSale
     if not sale or sale.waiting then return end
@@ -369,50 +425,48 @@ function controllerNpcTrader:sendNextQuickSale()
         local entry = sale.queue[sale.index]
         local live = getSellQuantity(entry.ptr)
         if entry.selected and not ui.blocked[entry.id] and live > 0 then
-            local amount = math.min(live, maxPerRequest())
-            if amount >= live then
-                -- The whole stack fits in one request: send it and go on to the
-                -- next item after the delay, without waiting for the server.
-                -- Counts are refreshed by the goods updates as they arrive.
-                g_game.sellItem(entry.ptr, amount, sale.ignoreEquipped)
-                sale.done = math.min(sale.total, sale.done + entry.count)
-                entry.count = 0
-                sale.index = sale.index + 1
-                self:sellAllRefresh()
-                sale.timer = scheduleEvent(function()
-                    if self.quickSale == sale then
-                        sale.timer = nil
-                        self:sendNextQuickSale()
-                    end
-                end, sale.delay)
-                return
-            end
             sale.waiting = true
-            sale.stockBefore = self:quickSellStock(entry.ptr)
             sale.current = entry
+            sale.stockBefore = self:quickSellStock(entry.ptr)
             sale.timer = scheduleEvent(function()
                 if self.quickSale ~= sale then return end
                 sale.timer = nil
-                sale.waiting = false
-                sale.retries = (sale.retries or 0) + 1
-                if sale.retries > MAX_RETRIES then
-                    self:finishSellAll(tr('Stopped: the server did not confirm the sale.'))
-                else
-                    self:sendNextQuickSale()
-                end
+                self:quickSaleRefused(sale)
             end, CONFIRM_TIMEOUT)
-            g_game.sellItem(entry.ptr, amount, sale.ignoreEquipped)
+            g_game.sellItem(entry.ptr, math.min(live, maxPerRequest()), sale.ignoreEquipped)
             return
-        end
-        if entry.count > 0 then
-            sale.done = sale.done + entry.count
-            entry.count = 0
         end
         sale.index = sale.index + 1
     end
-    sale.done = sale.total
-    self:sellAllRefresh()
-    self:finishSellAll(tr('Sale Progress') .. ': 100% - ' .. tr('done'))
+    -- One more pass over everything, in case a refusal was not reported.
+    if not sale.secondPass then
+        local again = false
+        for _, entry in ipairs(sale.queue) do
+            if entry.selected and not ui.blocked[entry.id] and getSellQuantity(entry.ptr) > 0
+                and (entry.attempts or 0) < RETRY_LIMIT then
+                again = true
+                break
+            end
+        end
+        if again then
+            sale.secondPass = true
+            sale.index = 1
+            self:scheduleQuickSale(sale, currentGap(sale))
+            return
+        end
+    end
+    local left = 0
+    for _, entry in ipairs(sale.queue) do
+        if entry.selected and not ui.blocked[entry.id] then
+            left = left + getSellQuantity(entry.ptr)
+        end
+    end
+    if left == 0 then
+        sale.done = sale.total
+        self:finishSellAll(tr('Sale Progress') .. ': 100% - ' .. tr('done'))
+    else
+        self:finishSellAll(tr('Done. %d items could not be sold, try again.', left))
+    end
 end
 
 -- Called from both trade UIs after every onPlayerGoods.
@@ -432,18 +486,26 @@ function controllerNpcTrader:quickSellGoodsUpdated()
     if stock >= sale.stockBefore then return end -- unrelated update (money, loot)
     clearSaleTimer(sale)
     sale.waiting = false
-    sale.retries = 0
+    entry.attempts = 0
     local live = getSellQuantity(entry.ptr)
-    local sold = math.max(0, math.min(entry.count, entry.count - live))
+    local sold = math.max(0, entry.count - live)
     sale.done = math.min(sale.total, sale.done + sold)
     entry.count = live
+    if live <= 0 then sale.index = sale.index + 1 end
+    -- Accepted: ease the gap back toward the chosen delay.
+    if learnedDelay > sale.delay then
+        learnedDelay = math.max(sale.delay, math.floor(learnedDelay * 0.85))
+    end
     self:sellAllRefresh()
-    sale.timer = scheduleEvent(function()
-        if self.quickSale == sale then
-            sale.timer = nil
-            self:sendNextQuickSale()
-        end
-    end, sale.delay)
+    self:scheduleQuickSale(sale, currentGap(sale))
+end
+
+-- Server text while selling: a refusal retries the item.
+function controllerNpcTrader:quickSellTextMessage(mode, text)
+    local sale = self.quickSale
+    if sale and sale.waiting and isRefusal(text) then
+        self:quickSaleRefused(sale)
+    end
 end
 
 function controllerNpcTrader:startSellAll()
@@ -460,6 +522,7 @@ function controllerNpcTrader:startSellAll()
     for _, entry in ipairs(ui.entries) do
         local offer = live[entry.key]
         entry.count = offer and offer.count or 0
+        entry.attempts = 0
         if offer and offer.price ~= entry.price then
             entry.price = offer.price
         end
@@ -471,9 +534,13 @@ function controllerNpcTrader:startSellAll()
     if total == 0 then self:sellAllRefresh() return end
     ui.finished = false
     self.quickSale = {
-        queue = queue, index = 1, total = total, done = 0, retries = 0,
+        queue = queue, index = 1, total = total, done = 0, skipped = 0,
         ignoreEquipped = currentIgnoreEquipped(self), delay = self:getSellAllDelay()
     }
+    if not self.quickSellTextHook then
+        self.quickSellTextHook = function(mode, text) self:quickSellTextMessage(mode, text) end
+        connect(g_game, { onTextMessage = self.quickSellTextHook })
+    end
     self:sellAllRefresh()
     self:sendNextQuickSale()
 end
@@ -491,6 +558,7 @@ function controllerNpcTrader:closeQuickSell()
         clearSaleTimer(self.quickSale)
         self.quickSale = nil
     end
+    dropTextHook(self)
     if self.quickSell then
         self:rememberWindow(self.quickSell.window, 'quicksell')
         self.quickSell.window:destroy()
