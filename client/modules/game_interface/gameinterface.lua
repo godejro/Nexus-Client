@@ -1736,7 +1736,17 @@ end
 
 local function handleItemInteraction(item, widget, callback)
     local count = item:getCount()
+    if widget.hotkeyBlock then widget.hotkeyBlock.release() end
     widget.hotkeyBlock = modules.game_hotkeys.createHotkeyBlock("stackable_item_dialog")
+    -- The count dialog blocks hotkeys only while it is open. Release the block
+    -- however it closes (Ok, Cancel, Escape, Enter or logout).
+    local releaseHotkeys = function()
+        if widget and widget.hotkeyBlock then
+            widget.hotkeyBlock.release()
+            widget.hotkeyBlock = nil
+        end
+    end
+    widget.onDestroy = releaseHotkeys
     local itembox = widget:getChildById('item')
     local scrollbar = widget:getChildById('countScrollBar')
     itembox:setItemId(item:getId())
@@ -1799,12 +1809,14 @@ local function handleItemInteraction(item, widget, callback)
 
     local okButton = widget:getChildById('buttonOk')
     local moveFunc = function()
+        releaseHotkeys()
         callback(itembox:getItemCount())
         okButton:getParent():destroy()
         widget = nil
     end
     local cancelButton = widget:getChildById('buttonCancel')
     local cancelFunc = function()
+        releaseHotkeys()
         cancelButton:getParent():destroy()
         countWindow = nil
         widget = nil

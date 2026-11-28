@@ -308,8 +308,20 @@ function onExecuteAction(button, isPress)
         return true
     end
 
-    if modules.game_interface.getMainRightPanel():isFocusable() or modules.game_interface.getLeftPanel():isFocusable() then
-        return true
+    -- Hotkeys pause only while you type in a search field of a side window
+    -- (e.g. Boss Cooldowns). A click on the button always works, and a focus
+    -- lock left behind by a closed search is cleared here.
+    if isPress ~= nil and modules.game_interface.isInternalLocked and modules.game_interface.isInternalLocked() then
+        local focused = rootWidget
+        while focused and focused:getFocusedChild() do
+            focused = focused:getFocusedChild()
+        end
+        local typing = focused and focused:getClassName() == 'UITextEdit' and focused:isVisible()
+            and focused ~= modules.game_console.getConsole()
+        if typing then
+            return true
+        end
+        modules.game_interface.toggleInternalFocus()
     end
 
     if not isPress then
