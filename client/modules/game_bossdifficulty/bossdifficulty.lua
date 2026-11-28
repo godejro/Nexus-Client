@@ -295,14 +295,33 @@ function close()
     destroyWindow()
 end
 
+-- The 0x2F handler is registered for the whole life of the module, not at
+-- game start: on proxied logins (Igla) the protocol version can still be
+-- unknown when onGameStart fires, the registration was then skipped and the
+-- first boss packet arrived with no handler, which closed the connection.
+-- The version is checked per packet instead.
+local function bossWindowSupported()
+    local protocol = g_game.getProtocolVersion and g_game.getProtocolVersion() or 0
+    local client = g_game.getClientVersion and g_game.getClientVersion() or 0
+    return math.max(protocol, client) >= 1530
+end
+
+local function onBossPacket(protocol, msg)
+    if not bossWindowSupported() then
+        -- Before 15.30 this opcode is not the boss window: read past it so
+        -- the connection stays up, and log it.
+        local rest = {}
+        while msg:getUnreadSize() > 0 do rest[#rest + 1] = string.format('%02X', msg:getU8()) end
+        g_logger.info('[BossDifficulty] 0x2F on protocol below 15.30 skipped: ' .. table.concat(rest, ' '))
+        return
+    end
+    onBossDifficulty(protocol, msg)
+end
+
 local function register()
     if registered then return end
-    -- Boss challenge levels (Make Believe) arrived with the Summer Update 2026,
-    -- protocol 15.30. On 15.25 and older the 0x2F opcode means something else
-    -- or nothing, so the window is not registered there.
-    local protocol = g_game.getProtocolVersion and g_game.getProtocolVersion() or g_game.getClientVersion()
-    if g_game.getClientVersion() < 1530 or protocol < 1530 then return end
-    ProtocolGame.registerOpcode(OPCODE_SERVER, onBossDifficulty)
+    ProtocolGame.unregisterOpcode(OPCODE_SERVER)
+    ProtocolGame.registerOpcode(OPCODE_SERVER, onBossPacket)
     registered = true
 end
 
@@ -315,12 +334,17 @@ local function unregister()
     destroyWindow()
 end
 
+local function onGameEnd()
+    state = nil
+    destroyWindow()
+end
+
 function init()
-    connect(g_game, { onGameStart = register, onGameEnd = unregister })
-    if g_game.isOnline() then register() end
+    register()
+    connect(g_game, { onGameStart = register, onGameEnd = onGameEnd })
 end
 
 function terminate()
-    disconnect(g_game, { onGameStart = register, onGameEnd = unregister })
+    disconnect(g_game, { onGameStart = register, onGameEnd = onGameEnd })
     unregister()
 end
