@@ -52,11 +52,49 @@ local function arrangeWideMap()
 end
 
 local WIDE_SETTING='nexusMinimapWide'
+local HEIGHT_SETTING='nexusMinimapHeight'
+local LAYOUT_NODE='nexusMinimapLayout'
+
+-- The map panel (height above the equipment and widened or not) is kept per
+-- character, so every character logs in with its own layout. The global
+-- values stay as the default for characters that have none saved yet.
+local function characterLayoutKey()
+    local name=g_game.getCharacterName and g_game.getCharacterName() or ''
+    if name=='' then return nil end
+    local world=g_game.getWorldName and g_game.getWorldName() or ''
+    -- Settings keys stay plain: letters, digits and underscores only.
+    return ('char_'..name..'_'..world):lower():gsub('[^%w_]','_')
+end
+
+local function readMapLayout()
+    local height=tonumber(g_settings.get(HEIGHT_SETTING)) or 134
+    local wide=g_settings.getBoolean(WIDE_SETTING)
+    local key=characterLayoutKey()
+    local node=key and g_settings.getNode(LAYOUT_NODE)
+    local entry=node and node[key]
+    if type(entry)=='table' then
+        height=tonumber(entry.height) or height
+        if entry.wide~=nil then wide=entry.wide==true or entry.wide=='true' end
+    end
+    return math.max(134,math.min(500,height)),wide
+end
+
+local function writeMapLayout(height,wide)
+    if height and height>=134 then g_settings.set(HEIGHT_SETTING,height) end
+    g_settings.set(WIDE_SETTING,wide)
+    local key=g_game.isOnline() and characterLayoutKey()
+    if not key then return end
+    local node=g_settings.getNode(LAYOUT_NODE) or {}
+    local entry=type(node[key])=='table' and node[key] or {}
+    if height and height>=134 then entry.height=height end
+    entry.wide=wide
+    node[key]=entry
+    g_settings.setNode(LAYOUT_NODE,node)
+end
+
 local function rememberMapSize()
     if not mapController or not mapController.ui or mapController.ui:isDestroyed() then return end
-    local height=mapController.ui:getHeight()
-    if height>=134 then g_settings.set('nexusMinimapHeight',height) end
-    g_settings.set(WIDE_SETTING,wideMap)
+    writeMapLayout(mapController.ui:getHeight(),wideMap)
 end
 
 -- keepSetting: the client is closing, so the wide map comes back next time.
@@ -64,7 +102,10 @@ local function releaseWideMap(keepSetting)
     if not wideMap then return end
     if keepSetting then rememberMapSize() end
     wideMap=false
-    if not keepSetting then g_settings.set(WIDE_SETTING,false) g_settings.save() end
+    if not keepSetting then
+        writeMapLayout(mapController and mapController.ui and mapController.ui:getHeight(),false)
+        g_settings.save()
+    end
     local root=modules.game_interface and modules.game_interface.getRootPanel()
     local main=modules.game_interface and modules.game_interface.getMainRightPanel()
     local extra=modules.game_interface and modules.game_interface.getRightExtraPanel()
@@ -122,7 +163,19 @@ function toggleWideMinimap()
     if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
         modules.game_mainpanel.reloadMainPanelSizes()
     end
-    g_settings.set(WIDE_SETTING,true) g_settings.save()
+    writeMapLayout(height,true) g_settings.save()
+end
+
+-- Puts the map panel back the way this character left it.
+local function restoreMapLayout()
+    if not g_game.isOnline() or not mapController or not mapController.ui or mapController.ui:isDestroyed() then return end
+    local height,wide=readMapLayout()
+    mapController.ui.panelHeight=height
+    mapController.ui:setHeight(height)
+    if modules.game_mainpanel and modules.game_mainpanel.reloadMainPanelSizes then
+        modules.game_mainpanel.reloadMainPanelSizes()
+    end
+    if wide and not wideMap then toggleWideMinimap() end
 end
 
 local function sanitizeProfilePart(value)
@@ -822,7 +875,7 @@ function mapController:onInit()
     local release=border.onMouseRelease
     border.onMouseRelease=function(widget,...)
         if release then release(widget,...) end
-        g_settings.set('nexusMinimapHeight',self.ui:getHeight()) g_settings.save()
+        rememberMapSize() g_settings.save()
     end
     self.ui.onDragEnter=function() return false end
     local function protectDrops(widget)
@@ -843,12 +896,11 @@ function mapController:onGameStart()
     self.ui:setHeight(self.ui.panelHeight)
     self.ui:show()
     modules.game_mainpanel.reloadMainPanelSizes()
-    -- Bring back the map as it was left: widened over two panels and its height.
-    if g_settings.getBoolean(WIDE_SETTING) and not wideMap then
-        scheduleEvent(function()
-            if g_game.isOnline() and not wideMap then toggleWideMinimap() end
-        end,300)
-    end
+    -- Bring back this character's map panel: its height and widened or not.
+    -- Applied now and again once the interface has finished its own login
+    -- layout (which can collapse the map for a moment).
+    restoreMapLayout()
+    scheduleEvent(restoreMapLayout,300)
     g_satelliteMap.clear()
     staticMinimapAssetsDir = nil
     loadedStaticMinimapFloors = {}
@@ -1060,7 +1112,9 @@ function getMiniMapUi()
 end
 
 function extendedView(extendedView)
-    if wideMap then releaseWideMap() end
+    -- Folding the map for a view change must not forget that it was widened.
+    if wideMap then releaseWideMap(true) end
+    if not extendedView and g_game.isOnline() then scheduleEvent(restoreMapLayout,100) end
     if extendedView then
         if not iconTopMenu then
             iconTopMenu = modules.client_topmenu.addTopRightToggleButton('miniMap', tr('Show miniMap'),
