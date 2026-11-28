@@ -224,4 +224,5 @@ UIDragIcon < UIItem
   border-color: alpha
   virtual: true
   focusable: false
+  draggable: false
   phantom: true

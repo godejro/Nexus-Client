@@ -862,6 +862,24 @@ function showPresets()
     window.presetButtons:show()
 end
 
+-- Owned outfits and mounts first, the rest after them; the server's order
+-- is kept inside each group (stable, one pass each, no table.sort).
+local function ownedFirst(list, stateIndex)
+    local owned, others = {}, {}
+    for _, data in ipairs(list or {}) do
+        local state = data[stateIndex]
+        if state == nil or state == statesOutft.available then
+            owned[#owned + 1] = data
+        else
+            others[#others + 1] = data
+        end
+    end
+    for _, data in ipairs(others) do
+        owned[#owned + 1] = data
+    end
+    return owned
+end
+
 function showOutfits()
     window.presetsList:hide()
     window.presetsScroll:hide()
@@ -871,7 +889,7 @@ function showOutfits()
     window.selectionList:destroyChildren()
 
     local focused = nil
-    for _, outfitData in ipairs(ServerData.outfits) do
+    for _, outfitData in ipairs(ownedFirst(ServerData.outfits, 4)) do
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
         button:setId(outfitData[1])
 
@@ -935,7 +953,7 @@ function showMounts()
     button.state = 0
     focused = 0
 
-    for _, mountData in ipairs(ServerData.mounts) do
+    for _, mountData in ipairs(ownedFirst(ServerData.mounts, 3)) do
         local button = g_ui.createWidget("SelectionButton", window.selectionList)
         button:setId(mountData[1])
 
