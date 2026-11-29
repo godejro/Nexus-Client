@@ -1,0 +1,11 @@
+Module
+  name: client_tray
+  description: Minimize to the system tray (AFK), tray tooltip and Windows notifications
+  author: Nexus
+  autoload: true
+  autoload-priority: 1000
+  sandboxed: true
+  dependencies: [ client_options ]
+  scripts: [ client_tray ]
+  @onLoad: init()
+  @onUnload: terminate()

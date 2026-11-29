@@ -33,8 +33,29 @@ g_app.hasUpdater = function()
     return (Services.updater and Services.updater ~= "" and g_modules.getModule("updater"))
 end
 
+-- Several clients can run from this folder at once: each running client gets
+-- its own number (1, 2, ...), its own log file and its own bot state, so they
+-- do not overwrite each other. Needs an exe with g_platform.getInstanceSlot.
+NEXUS_INSTANCE_SLOT = 1
+if g_platform.getInstanceSlot then
+    local ok, slot = pcall(g_platform.getInstanceSlot)
+    if ok and tonumber(slot) and tonumber(slot) > 1 then NEXUS_INSTANCE_SLOT = tonumber(slot) end
+end
+local instanceSuffix = NEXUS_INSTANCE_SLOT > 1 and ('_' .. NEXUS_INSTANCE_SLOT) or ''
+
 -- setup logger
-g_logger.setLogFile(g_resources.getWorkDir() .. g_app.getCompactName() .. '.log')
+g_logger.setLogFile(g_resources.getWorkDir() .. g_app.getCompactName() .. instanceSuffix .. '.log')
+if NEXUS_INSTANCE_SLOT > 1 then
+    g_logger.info('Running client number ' .. NEXUS_INSTANCE_SLOT .. ' of this folder')
+    -- Bot state of this running client; the first time a copy of the main one.
+    NexusBot = NexusBot or {}
+    NexusBot.storagePath = '/nexus_bot/storage' .. instanceSuffix .. '.json'
+    pcall(function()
+        if not g_resources.fileExists(NexusBot.storagePath) and g_resources.fileExists('/nexus_bot/storage.json') then
+            g_resources.writeFileContents(NexusBot.storagePath, g_resources.readFileContents('/nexus_bot/storage.json'))
+        end
+    end)
+end
 g_logger.info("Operating system: " .. g_platform.getOSName())
 
 -- print first terminal message

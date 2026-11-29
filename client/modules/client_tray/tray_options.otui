@@ -1,0 +1,242 @@
+UIWidget
+  anchors.fill: parent
+  visible: false
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-top: 0
+    height: 22
+    OptionCheckBox
+      id: minimize
+      !text: tr('Minimize to tray')
+      !tooltip: tr('The minimize button hides the client next to the clock (not on the taskbar). The bot keeps playing.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    Label
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text-offset: 18 0
+      width: 200
+      color: #c0c0c0ff
+      !text: tr('Hide to tray hotkey')
+    TextEdit
+      id: hotkey
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 3
+      width: 174
+      height: 18
+      @onTextChange: modules.client_tray.setHotkey(self:getText())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: lowPriority
+      !text: tr('Lower priority in the tray')
+      !tooltip: tr('In the tray the client runs one step below normal priority, so it does not slow down other programs.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: trayIcon
+      !text: tr('Always show the tray icon')
+      !tooltip: tr('Keep the icon next to the clock also while the client is open.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  Label
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 10
+    text-offset: 4 0
+    color: #e0c060
+    !text: tr('Notifications')
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: notify
+      !text: tr('Windows notifications')
+      !tooltip: tr('Small notifications in the corner of the screen. Click one to show the client.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: background
+      !text: tr('Only when the client is in the background')
+      !tooltip: tr('No notifications while you are looking at the client.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: silent
+      !text: tr('Silent notifications')
+      !tooltip: tr('Without the Windows notification sound.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_pm
+      !text: tr('Private message')
+      !tooltip: tr('A player writes to you.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_player
+      !text: tr('Player on screen')
+      !tooltip: tr('A player outside your party, guild and VIP list.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_gm
+      !text: tr('GM on screen')
+      !tooltip: tr('A gamemaster (GM, CM, God) on screen.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_lowhp
+      !text: tr('Low health')
+      !tooltip: tr('Health below the value set below.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    Label
+      id: lowhpLabel
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text-offset: 18 0
+      width: 230
+      color: #c0c0c0ff
+    HorizontalQtScrollBar
+      id: lowhp
+      step: 1
+      minimum: 5
+      maximum: 90
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 3
+      width: 174
+      @onValueChange: modules.client_tray.setNumber(self:getId(), self:getValue())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_death
+      !text: tr('Death')
+      !tooltip: tr('Your character died.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_disconnect
+      !text: tr('Disconnected')
+      !tooltip: tr('The connection to the server was lost.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_reconnect
+      !text: tr('Reconnected')
+      !tooltip: tr('The character is back in game after a disconnect.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    OptionCheckBox
+      id: n_stuck
+      !text: tr('Bot is standing still')
+      !tooltip: tr('CaveBot is on but the character has not moved for the time set below.')
+      @onCheckChange: modules.client_tray.setFlag(self:getId(), self:isChecked())
+  SmallReversedQtPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 4
+    height: 22
+    Label
+      id: stuckMinLabel
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      text-offset: 18 0
+      width: 230
+      color: #c0c0c0ff
+    HorizontalQtScrollBar
+      id: stuckMin
+      step: 1
+      minimum: 1
+      maximum: 30
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      margin-right: 3
+      width: 174
+      @onValueChange: modules.client_tray.setNumber(self:getId(), self:getValue())
+  Label
+    id: status
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 10
+    text-offset: 4 0
+    text-wrap: true
+    height: 30
+    color: #a0a0a0
