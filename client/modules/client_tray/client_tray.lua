@@ -306,8 +306,10 @@ function init()
     connect(g_game, { onTalk = onTalk, onDeath = onDeath, onGameStart = onGameStart, onGameEnd = onGameEnd })
     apply()
     bindHotkey()
-    tooltipEvent = cycleEvent(updateTooltip, 3000)
-    scanEvent = cycleEvent(scan, 1000)
+    if supported() then
+        tooltipEvent = cycleEvent(updateTooltip, 3000)
+        scanEvent = cycleEvent(scan, 1000)
+    end
     if modules.client_options and modules.client_options.addButton then
         optionPanel = g_ui.loadUI('tray_options', modules.client_options:getPanel())
         if optionPanel then
