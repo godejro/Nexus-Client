@@ -2,6 +2,7 @@ containerSettings = nil
 
 function init()
     g_ui.importStyle('container')
+    wrapPlayerOpen()
 
     -- Initialize container settings
     containerSettings = g_settings.getNode('containers')
@@ -39,6 +40,7 @@ function init()
 end
 
 function terminate()
+    unwrapPlayerOpen()
     disconnect(Container, {
         onOpen = onContainerOpen,
         onClose = onContainerClose,
@@ -1042,13 +1044,89 @@ local function applyHidden(container)
     end
 end
 
+local hiddenSources = {}
+local internalOpen = false
+local originalOpen, originalUse, wrappedOpen, wrappedUse
+
+local function positionKey(thing)
+    local ok, pos = pcall(function() return thing:getPosition() end)
+    if not ok or not pos then return nil end
+    return pos.x .. ',' .. pos.y .. ',' .. pos.z
+end
+
 function openHidden(item, previousContainer)
     if not item or not g_game.isOnline() then return false end
     hiddenRequests[item:getId()] = g_clock.millis() + HIDDEN_REQUEST_MS
-    if g_game.open then
-        return g_game.open(item, previousContainer) ~= false
+    hiddenSources[item:getId()] = positionKey(item)
+    internalOpen = true
+    local ok, result = pcall(function()
+        if originalOpen or g_game.open then
+            return (originalOpen or g_game.open)(item, previousContainer) ~= false
+        end
+        return (originalUse or g_game.use)(item) ~= false
+    end)
+    internalOpen = false
+    return ok and result
+end
+
+-- The open hidden container made from this item (same slot first, else the
+-- only hidden one of that backpack type).
+local function hiddenFor(item)
+    local key = positionKey(item)
+    local id = item:getId()
+    local sameId, count = nil, 0
+    for _, container in pairs(g_game.getContainers() or {}) do
+        if container.nexusHidden then
+            if key and container.nexusSource == key then return container end
+            local source = container:getContainerItem()
+            if source and source:getId() == id then
+                sameId, count = container, count + 1
+            end
+        end
     end
-    return g_game.use(item) ~= false
+    return count == 1 and sameId or nil
+end
+
+local function reveal(container)
+    container.nexusHidden = nil
+    local window = container.window
+    if window and not window:isDestroyed() then
+        window:show()
+        if window.raise then window:raise() end
+    end
+end
+
+-- Opening a backpack that is already open (hidden, for the bot) would make
+-- the server close it: show the hidden window instead. A backpack the player
+-- opens is never hidden afterwards.
+local function playerOpens(original)
+    return function(thing, ...)
+        if not internalOpen and thing then
+            local ok, isContainer = pcall(function() return thing.isContainer and thing:isContainer() end)
+            if ok and isContainer then
+                local container = hiddenFor(thing)
+                if container then
+                    reveal(container)
+                    return true
+                end
+                hiddenRequests[thing:getId()] = nil
+            end
+        end
+        return original(thing, ...)
+    end
+end
+
+function wrapPlayerOpen()
+    if wrappedOpen then return end
+    originalOpen, originalUse = g_game.open, g_game.use
+    if originalOpen then wrappedOpen = playerOpens(originalOpen) g_game.open = wrappedOpen end
+    if originalUse then wrappedUse = playerOpens(originalUse) g_game.use = wrappedUse end
+end
+
+function unwrapPlayerOpen()
+    if wrappedOpen and g_game.open == wrappedOpen then g_game.open = originalOpen end
+    if wrappedUse and g_game.use == wrappedUse then g_game.use = originalUse end
+    wrappedOpen, wrappedUse, originalOpen, originalUse = nil, nil, nil, nil
 end
 
 function isHidden(container)
@@ -1068,6 +1146,8 @@ local function takeHiddenRequest(container)
     local expires = id and hiddenRequests[id]
     if not expires then return false end
     hiddenRequests[id] = nil
+    container.nexusSource = hiddenSources[id]
+    hiddenSources[id] = nil
     return g_clock.millis() <= expires
 end
 
