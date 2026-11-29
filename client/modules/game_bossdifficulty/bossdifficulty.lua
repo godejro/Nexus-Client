@@ -22,6 +22,31 @@ local state = nil
 local registered = false
 local logLines = {}
 
+-- Diagnostics: every 0x2F packet (raw bytes before parsing), what was read
+-- from it and every 0xC2 the client sent. Shown in the diagnostics window
+-- (button in the boss window or Ctrl+Alt+B) and copyable to the clipboard.
+local DIAG_MAX = 80
+local DIAG_FILE = '/nexus_bossdifficulty_diag.txt'
+local diag = {}
+local diagWindow = nil
+local lastRaw = nil
+local lastError = nil
+local packetsIn, packetsOut = 0, 0
+local replaying = false
+local refreshDiag
+
+local function hexOf(raw)
+    local out = {}
+    for i = 1, #raw do out[i] = string.format('%02X', raw:byte(i)) end
+    return table.concat(out, ' ')
+end
+
+local function addDiag(kind, text)
+    diag[#diag + 1] = os.date('%H:%M:%S ') .. kind .. ' ' .. text
+    while #diag > DIAG_MAX do table.remove(diag, 1) end
+    if diagWindow and refreshDiag then addEvent(refreshDiag) end
+end
+
 local function writeLog(line)
     logLines[#logLines + 1] = os.date('%Y-%m-%d %H:%M:%S ') .. line
     while #logLines > 200 do table.remove(logLines, 1) end
@@ -68,7 +93,20 @@ end
 
 local function send(action, difficulty)
     local protocol = g_game.getProtocolGame()
+    local context = state and state.context or 1
+    local bytes = { 0xC2, context % 256, math.floor(context / 256) % 256, math.floor(context / 65536) % 256, math.floor(context / 16777216) % 256, action }
+    if action == ACTION_START or action == ACTION_PREVIEW then
+        bytes[#bytes + 1] = (difficulty or 0) % 256
+        bytes[#bytes + 1] = math.floor((difficulty or 0) / 256) % 256
+    end
+    local names = { [ACTION_START] = 'start', [ACTION_CLOSE] = 'close', [ACTION_PREVIEW] = 'preview' }
+    local hex = {}
+    for i, b in ipairs(bytes) do hex[i] = string.format('%02X', b) end
+    addDiag('OUT', string.format('0xC2 %s%s: %s%s', names[action] or tostring(action),
+        difficulty and (' difficulty=' .. difficulty) or '', table.concat(hex, ' '),
+        protocol and '' or '  (NOT SENT: no game connection)'))
     if not protocol then return end
+    packetsOut = packetsOut + 1
     local out = OutputMessage.create()
     out:addU8(OPCODE_CLIENT)
     out:addU32(state and state.context or 1)
@@ -183,6 +221,8 @@ local function showWindow()
 end
 
 local function logPacket(text)
+    addDiag('READ', text)
+    if replaying then return end
     writeLog(text)
     -- Also into nexus_client.log next to the exe, so the layout can be read
     -- without access to the user write folder.
@@ -264,6 +304,7 @@ local function onBossDifficulty(protocol, msg)
     if not ok then
         -- Never rethrow into the protocol: that closed the connection.
         pcall(r.drain)
+        lastError = tostring(err)
         logPacket('0x2F LUA ERROR ' .. tostring(err) .. ' | ' .. table.concat(r.hex, ' '))
     end
 end
@@ -306,7 +347,23 @@ local function bossWindowSupported()
     return math.max(protocol, client) >= 1530
 end
 
+local function captureRaw(msg)
+    local ok, raw = pcall(function()
+        local pos = msg:getReadSize()
+        return tostring(msg:getBuffer()):sub(pos + 1, pos + msg:getUnreadSize())
+    end)
+    return ok and raw or nil
+end
+
 local function onBossPacket(protocol, msg)
+    packetsIn = packetsIn + 1
+    local raw = captureRaw(msg)
+    if raw then
+        lastRaw = raw
+        addDiag('IN', string.format('0x2F %d bytes: %s', #raw, hexOf(raw)))
+    else
+        addDiag('IN', '0x2F (raw bytes not readable)')
+    end
     if not bossWindowSupported() then
         -- Before 15.30 this opcode is not the boss window: read past it so
         -- the connection stays up, and log it.
@@ -334,6 +391,96 @@ local function unregister()
     destroyWindow()
 end
 
+-- Diagnostics window ------------------------------------------------------
+
+local function versionLine()
+    local function call(f) local ok, v = pcall(f) return ok and tostring(v) or '?' end
+    return string.format('client=%s protocol=%s online=%s supported=%s registered=%s window=%s',
+        call(function() return g_game.getClientVersion() end),
+        call(function() return g_game.getProtocolVersion() end),
+        call(function() return g_game.isOnline() end),
+        tostring(bossWindowSupported()), tostring(registered), tostring(window ~= nil))
+end
+
+local function stateLine()
+    if not state then return 'state: none' end
+    return string.format('state: kind=%d race=%d selected=%d min=%d group=%d personal=%d badLuck=%.2f%% penalties=%d bonuses=%d banners=%d',
+        state.kind or -1, state.raceId or 0, state.selected or 0, state.minDifficulty or 0,
+        state.highestInGroup or 0, state.personalHighest or 0, (state.badLuck or 0) / 1000,
+        #(state.penalties or {}), #(state.bonuses or {}), #(state.banners or {}))
+end
+
+local function diagText()
+    local lines = {
+        'Nexus Client - Boss Difficulty diagnostics ' .. os.date('%Y-%m-%d %H:%M:%S'),
+        versionLine(),
+        stateLine(),
+        string.format('packets: in=%d out=%d  last raw=%s  last error=%s',
+            packetsIn, packetsOut, lastRaw and (#lastRaw .. ' bytes') or 'none', lastError or 'none'),
+        string.rep('-', 60)
+    }
+    for _, line in ipairs(diag) do lines[#lines + 1] = line end
+    if #diag == 0 then
+        lines[#lines + 1] = 'No boss packets yet. Pull a boss lever (Make Believe) to receive one.'
+    end
+    return table.concat(lines, '\n')
+end
+
+refreshDiag = function()
+    if not diagWindow then return end
+    diagWindow.text:setText(diagText())
+    diagWindow.replayButton:setEnabled(lastRaw ~= nil)
+end
+
+function diagnostics()
+    if diagWindow then
+        diagWindow:raise()
+        diagWindow:focus()
+        refreshDiag()
+        return
+    end
+    diagWindow = g_ui.displayUI('bossdiag')
+    refreshDiag()
+    diagWindow:show()
+    diagWindow:raise()
+    diagWindow:focus()
+end
+
+function closeDiagnostics()
+    if diagWindow then
+        diagWindow:destroy()
+        diagWindow = nil
+    end
+end
+
+function copyDiagnostics()
+    local text = diagText()
+    g_window.setClipboardText(text)
+    pcall(g_resources.writeFileContents, DIAG_FILE, text .. '\n')
+    addDiag('INFO', 'copied to clipboard and saved to ' .. DIAG_FILE)
+end
+
+function clearDiagnostics()
+    diag = {}
+    lastError = nil
+    refreshDiag()
+end
+
+-- Parse the last received packet again, without the server. Shows how the
+-- current code reads it (after a fix, without pulling the lever again).
+function replayLast()
+    if not lastRaw then return end
+    addDiag('INFO', 'replay of the last 0x2F packet (' .. #lastRaw .. ' bytes)')
+    local ok, err = pcall(function()
+        local msg = InputMessage.create()
+        msg:setBuffer(lastRaw)
+        replaying = true
+        onBossDifficulty(nil, msg)
+    end)
+    replaying = false
+    if not ok then addDiag('INFO', 'replay failed: ' .. tostring(err)) end
+end
+
 local function onGameEnd()
     state = nil
     destroyWindow()
@@ -342,9 +489,12 @@ end
 function init()
     register()
     connect(g_game, { onGameStart = register, onGameEnd = onGameEnd })
+    g_keyboard.bindKeyDown('Ctrl+Alt+B', diagnostics)
 end
 
 function terminate()
+    g_keyboard.unbindKeyDown('Ctrl+Alt+B', diagnostics)
     disconnect(g_game, { onGameStart = register, onGameEnd = onGameEnd })
     unregister()
+    closeDiagnostics()
 end

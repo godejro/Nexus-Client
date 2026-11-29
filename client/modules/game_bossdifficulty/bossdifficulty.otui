@@ -257,6 +257,15 @@ MainWindow
       @onClick: modules.game_bossdifficulty.startFight()
 
   Button
+    id: diagButton
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 80 21
+    !text: tr('Diagnostics')
+    !tooltip: tr('Packets of this window (Ctrl+Alt+B)')
+    @onClick: modules.game_bossdifficulty.diagnostics()
+
+  Button
     id: closeButton
     anchors.right: parent.right
     anchors.bottom: parent.bottom

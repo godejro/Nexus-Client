@@ -1,0 +1,67 @@
+MainWindow
+  id: bossDifficultyDiag
+  !text: tr('Boss Difficulty - diagnostics')
+  size: 620 420
+  @onEscape: modules.game_bossdifficulty.closeDiagnostics()
+
+  MultilineTextEdit
+    id: text
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: textScroll.left
+    anchors.bottom: separator.top
+    margin-bottom: 8
+    vertical-scrollbar: textScroll
+    text-wrap: true
+    editable: false
+    font: terminus-10px
+
+  VerticalScrollBar
+    id: textScroll
+    anchors.top: parent.top
+    anchors.bottom: separator.top
+    anchors.right: parent.right
+    margin-bottom: 8
+    step: 16
+    pixels-scroll: true
+
+  HorizontalSeparator
+    id: separator
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-bottom: 30
+
+  Button
+    id: copyButton
+    anchors.left: parent.left
+    anchors.bottom: parent.bottom
+    size: 120 21
+    !text: tr('Copy and save')
+    @onClick: modules.game_bossdifficulty.copyDiagnostics()
+
+  Button
+    id: replayButton
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    size: 130 21
+    !text: tr('Replay last packet')
+    @onClick: modules.game_bossdifficulty.replayLast()
+
+  Button
+    id: clearButton
+    anchors.left: prev.right
+    anchors.bottom: parent.bottom
+    margin-left: 6
+    size: 60 21
+    !text: tr('Clear')
+    @onClick: modules.game_bossdifficulty.clearDiagnostics()
+
+  Button
+    id: closeButton
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 60 21
+    !text: tr('Close')
+    @onClick: modules.game_bossdifficulty.closeDiagnostics()
