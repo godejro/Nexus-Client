@@ -1376,6 +1376,13 @@ function nexusOpenContainer(container, previousContainer)
             local free = parent:getHeight() - parent:getPaddingTop() - parent:getPaddingBottom() - used
             rows = math.max(1, math.min(numLines, math.floor((free - chromeHeight) / step)))
         end
+        -- Only as many rows as the items take (2 items: one row, 5 items:
+        -- two rows, full backpack: all rows), never more than fit.
+        local columns = layout.getNumColumns and layout:getNumColumns() or 4
+        if columns and columns > 0 then
+            local itemRows = math.max(1, math.ceil(#container:getItems() / columns))
+            rows = math.min(rows, itemRows)
+        end
         containerWindow:setContentHeight(rows * step + chromeHeight)
     elseif containerWindow:getHeight() > maxHeight then
         containerWindow:setContentHeight(maxHeight)
