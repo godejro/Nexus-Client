@@ -109,10 +109,7 @@ local function pullForm()
     local remember, auto = hiddenField('rememberEmailBox'), hiddenField('autoLoginBox')
     if remember then card.remember:setChecked(remember:isChecked()) end
     if auto then card.autoLogin:setChecked(auto:isChecked()) end
-    local host, port = hiddenField('serverHostTextEdit'), hiddenField('serverPortTextEdit')
     local version = hiddenField('clientComboBox')
-    card.info:setText(string.format('%s  ·  port %s  ·  client %s', host and hostOf(host:getText()) or '-',
-        port and port:getText() or '-', version and version:getText() or '-'))
     panel.sidebar.footer:setText(tr('Client') .. ' ' .. (version and version:getText() or ''))
 end
 
@@ -355,11 +352,14 @@ function init()
         local profile = manager and manager.getProfile(tostring(data or ''))
         if profile then selectProfile(profile) end
     end
-    card.showPassword.onClick = function()
-        local hidden = not card.password:isTextHidden()
-        card.password:setTextHidden(hidden)
-        card.showPassword:setText(hidden and tr('Show') or tr('Hide'))
+    -- Email and password are hidden until "Show" is pressed.
+    local function toggle(edit, button)
+        local hidden = not edit:isTextHidden()
+        edit:setTextHidden(hidden)
+        button:setText(hidden and tr('Show') or tr('Hide'))
     end
+    card.showPassword.onClick = function() toggle(card.password, card.showPassword) end
+    card.showEmail.onClick = function() toggle(card.email, card.showEmail) end
     card.login.onClick = doLogin
     local function enterLogs(_, keyCode)
         if keyCode == KeyEnter or keyCode == KeyReturn then doLogin() return true end

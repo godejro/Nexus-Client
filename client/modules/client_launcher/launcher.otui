@@ -150,7 +150,7 @@ LauncherPanel < UIWidget
       UIWidget
         id: card
         anchors.centerIn: parent
-        size: 380 360
+        size: 380 330
         background-color: #121925ee
         border-width: 1
         border-color: #2b3a4d
@@ -178,15 +178,8 @@ LauncherPanel < UIWidget
           margin-top: 4
           height: 24
         Label
-          id: info
-          anchors.top: server.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 4
-          color: #5f7189
-        Label
           id: emailLabel
-          anchors.top: info.bottom
+          anchors.top: server.bottom
           anchors.left: parent.left
           margin-top: 12
           color: #8fa3ba
@@ -195,9 +188,17 @@ LauncherPanel < UIWidget
           id: email
           anchors.top: emailLabel.bottom
           anchors.left: parent.left
-          anchors.right: parent.right
+          anchors.right: showEmail.left
           margin-top: 4
+          margin-right: 6
           height: 26
+          text-hidden: true
+        Button
+          id: showEmail
+          anchors.top: email.top
+          anchors.right: parent.right
+          size: 54 26
+          !text: tr('Show')
         Label
           id: passwordLabel
           anchors.top: email.bottom
