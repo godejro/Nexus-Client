@@ -97,7 +97,7 @@ EnterGameWindow
     id: stayLoggedBox
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.top: prev.bottom
+    anchors.top: rememberEmailBox.bottom
     height: 0
     margin-top: 0
     visible: false
@@ -207,6 +207,7 @@ EnterGameWindow
     margin-top: 6
 
   QtButton
+    id: loginButton
     !text: tr('Login')
     anchors.right: parent.right
     anchors.top: prev.bottom

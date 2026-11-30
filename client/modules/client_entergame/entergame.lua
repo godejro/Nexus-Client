@@ -510,6 +510,21 @@ local function placeUnderLogo()
     if not parent then
         return
     end
+    -- The hidden "Forgot password" link keeps its space only when shown.
+    local stay = enterGame:getChildById('stayLoggedBox')
+    local forgot = enterGame:getChildById('Forgot_password_email')
+    if stay and forgot then
+        stay:addAnchor(AnchorTop, forgot:isVisible() and 'Forgot_password_email' or 'rememberEmailBox', AnchorBottom)
+        enterGame:updateLayout()
+    end
+    -- Window height follows the content: the Login button is always inside.
+    local button = enterGame:getChildById('loginButton')
+    if button then
+        local need = button:getY() + button:getHeight() - enterGame:getY() + enterGame:getPaddingBottom()
+        if need > 100 and math.abs(need - enterGame:getHeight()) > 1 then
+            enterGame:setHeight(need)
+        end
+    end
     local area = parent:getRect()
     local width, height = enterGame:getWidth(), enterGame:getHeight()
     local x = area.x + math.floor((area.width - width) / 2)

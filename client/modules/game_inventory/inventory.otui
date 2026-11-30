@@ -147,8 +147,8 @@ PhantomMiniWindow
       image-clip: 0 0 44 21
       margin: 2 4
       anchors.right: parent.right
-      anchors.top: expert.bottom
-      margin-top: 4
+      anchors.top: changeSize.top
+      margin-top: 72
       margin-right: 4
       phantom: false
       size: 44 21
