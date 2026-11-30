@@ -1,0 +1,425 @@
+LauncherTab < UIButton
+  height: 34
+  font: verdana-11px-rounded
+  color: #b9c4d2
+  text-align: left
+  text-offset: 14 0
+  background-color: alpha
+  $hover:
+    background-color: #1a2330
+    color: #ffffff
+  $on:
+    background-color: #1f3a5c
+    color: #ffffff
+
+LauncherRow < UIWidget
+  height: 44
+  background-color: #141b25
+  border-width: 1
+  border-color: #223042
+  margin-bottom: 4
+  $hover:
+    border-color: #3a6c99
+
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 5
+    width: 260
+    font: verdana-11px-rounded
+    color: #ffffff
+  Label
+    id: host
+    anchors.left: name.left
+    anchors.top: name.bottom
+    margin-top: 3
+    width: 260
+    color: #8fa3ba
+  Label
+    id: version
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 280
+    width: 56
+    color: #c9d6e6
+  Label
+    id: rate
+    anchors.left: version.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 60
+    color: #c9d6e6
+  Label
+    id: online
+    anchors.left: rate.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 90
+    color: #56df8a
+  Button
+    id: action
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    size: 86 24
+  Button
+    id: website
+    anchors.right: action.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    size: 70 24
+    !text: tr('Website')
+
+LauncherPanel < UIWidget
+  size: 960 600
+  background-color: #0e131acc
+  border-width: 1
+  border-color: #2b3a4d
+  focusable: false
+
+  UIWidget
+    id: sidebar
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 180
+    background-color: #0a0e14e6
+    padding: 12 0
+
+    Label
+      id: brand
+      anchors.top: parent.top
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-left: 14
+      height: 24
+      font: verdana-11px-rounded
+      color: #ffffff
+      !text: tr('LAUNCHER (TEST)')
+
+    LauncherTab
+      id: tabPlay
+      anchors.top: brand.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 18
+      !text: tr('Play')
+    LauncherTab
+      id: tabServers
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 2
+      !text: tr('Servers')
+    LauncherTab
+      id: tabForge
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 2
+      !text: tr('Server Forge')
+    LauncherTab
+      id: tabAccounts
+      anchors.top: prev.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-top: 2
+      !text: tr('Accounts')
+
+    Label
+      id: footer
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      anchors.right: parent.right
+      margin-left: 14
+      color: #5f7189
+
+  UIWidget
+    id: content
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.left: sidebar.right
+    anchors.right: parent.right
+    padding: 14
+    phantom: true
+
+    UIWidget
+      id: play
+      anchors.fill: parent
+
+      UIWidget
+        id: card
+        anchors.centerIn: parent
+        size: 380 360
+        background-color: #121925ee
+        border-width: 1
+        border-color: #2b3a4d
+        padding: 18
+
+        Label
+          id: title
+          anchors.top: parent.top
+          anchors.left: parent.left
+          font: verdana-11px-rounded
+          color: #ffffff
+          !text: tr('LOGIN')
+        Label
+          id: serverLabel
+          anchors.top: title.bottom
+          anchors.left: parent.left
+          margin-top: 16
+          color: #8fa3ba
+          !text: tr('Server')
+        ComboBox
+          id: server
+          anchors.top: serverLabel.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 4
+          height: 24
+        Label
+          id: info
+          anchors.top: server.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 4
+          color: #5f7189
+        Label
+          id: emailLabel
+          anchors.top: info.bottom
+          anchors.left: parent.left
+          margin-top: 12
+          color: #8fa3ba
+          !text: tr('Email')
+        TextEdit
+          id: email
+          anchors.top: emailLabel.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 4
+          height: 26
+        Label
+          id: passwordLabel
+          anchors.top: email.bottom
+          anchors.left: parent.left
+          margin-top: 10
+          color: #8fa3ba
+          !text: tr('Password')
+        TextEdit
+          id: password
+          anchors.top: passwordLabel.bottom
+          anchors.left: parent.left
+          anchors.right: showPassword.left
+          margin-top: 4
+          margin-right: 6
+          height: 26
+          text-hidden: true
+        Button
+          id: showPassword
+          anchors.top: password.top
+          anchors.right: parent.right
+          size: 54 26
+          !text: tr('Show')
+        CheckBox
+          id: remember
+          anchors.top: password.bottom
+          anchors.left: parent.left
+          margin-top: 12
+          width: 150
+          !text: tr('Remember email')
+        CheckBox
+          id: autoLogin
+          anchors.top: password.bottom
+          anchors.left: remember.right
+          margin-top: 12
+          margin-left: 20
+          width: 120
+          !text: tr('Auto login')
+        Button
+          id: login
+          anchors.top: remember.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 18
+          height: 32
+          font: verdana-11px-rounded
+          !text: tr('Login')
+        Button
+          id: createAccount
+          anchors.top: login.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 8
+          height: 24
+          !text: tr('Create account on the server website')
+
+    UIWidget
+      id: servers
+      anchors.fill: parent
+      visible: false
+
+      TextEdit
+        id: search
+        anchors.top: parent.top
+        anchors.left: parent.left
+        width: 260
+        height: 24
+        placeholder: Search servers
+      ComboBox
+        id: sort
+        anchors.top: parent.top
+        anchors.left: search.right
+        margin-left: 8
+        width: 130
+        height: 24
+      Button
+        id: prev
+        anchors.top: parent.top
+        anchors.left: sort.right
+        margin-left: 8
+        size: 28 24
+        text: <
+      Label
+        id: page
+        anchors.left: prev.right
+        anchors.verticalCenter: prev.verticalCenter
+        margin-left: 6
+        width: 60
+        text-align: center
+        color: #c9d6e6
+      Button
+        id: next
+        anchors.top: parent.top
+        anchors.left: page.right
+        margin-left: 6
+        size: 28 24
+        text: >
+      Button
+        id: refresh
+        anchors.top: parent.top
+        anchors.right: parent.right
+        size: 70 24
+        !text: tr('Refresh')
+
+      Label
+        id: header
+        anchors.top: search.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 10
+        margin-left: 10
+        height: 16
+        color: #6f8299
+        !text: tr('Server                                                       Version   Rate       Online')
+      Label
+        id: status
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 16
+        color: #8fa3ba
+      ScrollablePanel
+        id: list
+        anchors.top: header.bottom
+        anchors.left: parent.left
+        anchors.right: listScroll.left
+        anchors.bottom: status.top
+        margin-top: 4
+        margin-bottom: 6
+        margin-right: 4
+        vertical-scrollbar: listScroll
+        layout:
+          type: verticalBox
+      VerticalScrollBar
+        id: listScroll
+        anchors.top: list.top
+        anchors.bottom: list.bottom
+        anchors.right: parent.right
+        step: 48
+        pixels-scroll: true
+
+    UIWidget
+      id: forge
+      anchors.fill: parent
+      visible: false
+
+      Label
+        id: title
+        anchors.top: parent.top
+        anchors.left: parent.left
+        font: verdana-11px-rounded
+        color: #ffffff
+        !text: tr('SERVER FORGE')
+      Label
+        id: about
+        anchors.top: title.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 8
+        height: 48
+        text-wrap: true
+        color: #b9c4d2
+        !text: tr('Adds a server to the client: point it at the folder of the server\'s own client, it recognizes the version, addresses and files, and creates a profile. Close the game client before adding or updating profiles.')
+      Button
+        id: open
+        anchors.top: about.bottom
+        anchors.left: parent.left
+        margin-top: 8
+        size: 150 28
+        !text: tr('Open Server Forge')
+      Button
+        id: reload
+        anchors.top: about.bottom
+        anchors.left: open.right
+        margin-top: 8
+        margin-left: 8
+        size: 120 28
+        !text: tr('Reload profiles')
+      Label
+        id: profilesTitle
+        anchors.top: open.bottom
+        anchors.left: parent.left
+        margin-top: 16
+        color: #6f8299
+        !text: tr('YOUR SERVERS (PROFILES)')
+      ScrollablePanel
+        id: profiles
+        anchors.top: profilesTitle.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 6
+        layout:
+          type: verticalBox
+
+    UIWidget
+      id: accounts
+      anchors.fill: parent
+      visible: false
+
+      Label
+        id: title
+        anchors.top: parent.top
+        anchors.left: parent.left
+        font: verdana-11px-rounded
+        color: #ffffff
+        !text: tr('ACCOUNTS')
+      Label
+        id: about
+        anchors.top: title.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        margin-top: 8
+        height: 32
+        text-wrap: true
+        color: #b9c4d2
+        !text: tr('Accounts are created on the server\'s website. "Create account" opens it in your browser; then log in on the Play tab.')
+      ScrollablePanel
+        id: list
+        anchors.top: about.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 10
+        layout:
+          type: verticalBox
