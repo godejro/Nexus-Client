@@ -195,7 +195,8 @@ LauncherPanel < UIWidget
           text-hidden: true
         Button
           id: showEmail
-          anchors.top: email.top
+          anchors.top: emailLabel.bottom
+          margin-top: 4
           anchors.right: parent.right
           size: 54 26
           !text: tr('Show')
@@ -217,7 +218,8 @@ LauncherPanel < UIWidget
           text-hidden: true
         Button
           id: showPassword
-          anchors.top: password.top
+          anchors.top: passwordLabel.bottom
+          margin-top: 4
           anchors.right: parent.right
           size: 54 26
           !text: tr('Show')
@@ -333,9 +335,11 @@ LauncherPanel < UIWidget
           type: verticalBox
       VerticalScrollBar
         id: listScroll
-        anchors.top: list.top
-        anchors.bottom: list.bottom
+        anchors.top: header.bottom
+        anchors.bottom: status.top
         anchors.right: parent.right
+        margin-top: 4
+        margin-bottom: 6
         step: 48
         pixels-scroll: true
 
