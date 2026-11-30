@@ -142,10 +142,21 @@ local function doLogin()
 end
 
 -- Called whenever the client wants to show its login window.
+local updateWait
+local updateWatch
 local function placeLogin()
     local window = enterGameWindow()
     if window and window:isVisible() and panel then window:hide() end
     if not panel or g_game.isOnline() then return end
+    -- While the client updates, only the update window is shown.
+    local updater = modules.client_nexusupdate
+    if updater and updater.isBusy and updater.isBusy() then
+        panel:hide()
+        if not updateWait then
+            updateWait = scheduleEvent(function() updateWait = nil placeLogin() end, 300)
+        end
+        return
+    end
     local list = modules.client_entergame and modules.client_entergame.CharacterList
     if list and list.isVisible and list.isVisible() then return end
     panel:show()
@@ -403,9 +414,16 @@ function init()
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     setTab('play')
     if g_game.isOnline() then panel:hide() else placeLogin() end
+    -- An update can start a moment after the start: the launcher steps aside.
+    updateWatch = cycleEvent(function()
+        local updater = modules.client_nexusupdate
+        if panel and panel:isVisible() and updater and updater.isBusy and updater.isBusy() then placeLogin() end
+    end, 300)
 end
 
 function terminate()
+    if updateWait then removeEvent(updateWait) updateWait = nil end
+    if updateWatch then removeEvent(updateWatch) updateWatch = nil end
     if not panel then return end
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     local EG = entergame()

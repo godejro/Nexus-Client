@@ -55,13 +55,15 @@ local WIDE_SETTING='nexusMinimapWide'
 local HEIGHT_SETTING='nexusMinimapHeight'
 local LAYOUT_NODE='nexusMinimapLayoutByCharacter'
 
--- The map panel (height above the equipment and widened or not) is kept per
--- character only. A character with nothing saved starts narrow at the
--- default height; it never takes over another character's layout.
+-- The map panel (height above the equipment and widened or not) is one
+-- layout for the whole client: every server and character gets the same
+-- map. (Older versions kept it per character; that one is taken over the
+-- first time.)
 local DEFAULT_MAP_HEIGHT=134
 local layoutKey=nil -- character the current layout belongs to (set at login)
 
-local function characterLayoutKey()
+local CLIENT_KEY='client'
+local function oldCharacterKey()
     local name=g_game.getCharacterName and g_game.getCharacterName() or ''
     if name=='' then return nil end
     local world=g_game.getWorldName and g_game.getWorldName() or ''
@@ -71,9 +73,19 @@ local function characterLayoutKey()
     return key
 end
 
+local function characterLayoutKey()
+    local name=g_game.getCharacterName and g_game.getCharacterName() or ''
+    if name=='' then return nil end
+    return CLIENT_KEY
+end
+
 local function readMapLayout(key)
     local node=key and g_settings.getNode(LAYOUT_NODE)
     local entry=node and node[key]
+    if type(entry)~='table' and key==CLIENT_KEY and node then
+        local old=oldCharacterKey()
+        entry=old and node[old]
+    end
     local height,wide=DEFAULT_MAP_HEIGHT,false
     if type(entry)=='table' then
         height=tonumber(entry.height) or height
