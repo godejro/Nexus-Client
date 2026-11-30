@@ -1,6 +1,6 @@
 Module
   name: client_launcher
-  description: Launcher (test): Play, Servers (otservlist.org), Server Forge, Accounts
+  description: Launcher: Play, Servers (otservlist.org), Server Forge, Accounts
   author: Claude
   sandboxed: true
   autoload: true

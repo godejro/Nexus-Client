@@ -1,6 +1,5 @@
--- Launcher (TEST). Only active when the client is started with
--- "--launcher-test" (the "Client TEST.cmd" shortcut); otherwise this module
--- does nothing and the normal login window stays as it is.
+-- Launcher: the start screen of the client (it replaces the old login
+-- window, which stays hidden and still does the actual login).
 --
 -- Tabs:
 --   Play         - the login form, inside the launcher (it drives the
@@ -19,10 +18,6 @@ local SORTS = {
     { 'Name', 'server_name-asc' },
 }
 
-local function isTest()
-    local options = g_app.getStartupOptions and g_app.getStartupOptions() or ''
-    return tostring(options):find('launcher-test', 1, true) ~= nil
-end
 
 local function profiles()
     return modules.client_profiles
@@ -332,7 +327,6 @@ local function onGameStart() if panel then panel:hide() end end
 local function onGameEnd() end
 
 function init()
-    if not isTest() then return end
     g_ui.importStyle('launcher')
     local root = g_ui.getRootWidget()
     panel = g_ui.createWidget('LauncherPanel', root)

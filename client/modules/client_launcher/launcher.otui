@@ -95,7 +95,7 @@ LauncherPanel < UIWidget
       height: 24
       font: verdana-11px-rounded
       color: #ffffff
-      !text: tr('LAUNCHER (TEST)')
+      !text: tr('LAUNCHER')
 
     LauncherTab
       id: tabPlay
