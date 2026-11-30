@@ -96,9 +96,8 @@ PhantomMiniWindow
       id: standPosture
       image-source: /images/inventory/buttons_general
       image-clip: 0 0 20 20
-      anchors.right: parent.right
+      anchors.left: pvp.left
       anchors.top: changeSize.top
-      margin-right: 4
       size: 20 20
       @onClick: |
         selectPosture('stand')
@@ -147,10 +146,10 @@ PhantomMiniWindow
       size: 44 21
       image-clip: 0 0 44 21
       margin: 2 4
-      anchors.right: standPosture.right
+      anchors.right: parent.right
       anchors.top: expert.bottom
       margin-top: 4
-      margin-right: 0
+      margin-right: 4
       phantom: false
       size: 44 21
 
@@ -160,7 +159,7 @@ PhantomMiniWindow
 
     WhiteHandBox
       id: whiteHandBox
-      anchors.right: standPosture.right
+      anchors.right: pvp.right
       anchors.top: pvp.bottom
       margin-right: 0
       margin-top: 5
@@ -188,9 +187,9 @@ PhantomMiniWindow
       id: attack
       image-source: /images/inventory/buttons_general
       image-clip: 0 40 20 20
-      anchors.right: standPosture.left
+      anchors.right: parent.right
       anchors.top: standPosture.top
-      margin-right: 4
+      margin-right: 28
       size: 20 20
       @onClick: |
         selectCombat('attack')
@@ -239,7 +238,7 @@ PhantomMiniWindow
       id: stop
       !text: tr('Stop')
       anchors.left: defense.left
-      anchors.right: standPosture.right
+      anchors.right: pvp.right
       anchors.bottom: parent.bottom
       font: cipsoftFont
       color: #c0c0c0ff

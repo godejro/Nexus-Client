@@ -12,7 +12,7 @@ EnterGameWindow
   &authenticatorHeight: 44
   &stayLoggedBoxEnabled: false
   &stayLoggedBoxHeight: 24
-  size: 280 329
+  size: 280 313
   @onEnter: EnterGame.doLogin()
 
   Label
@@ -91,19 +91,16 @@ EnterGameWindow
             self:hide()
         end
 
+  // "Stay logged during session" removed; the widget stays (hidden, no
+  // height) only because older code paths look it up.
   QtCheckBox
     id: stayLoggedBox
-    !text: tr('Stay logged during session')
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: prev.bottom
-    margin-top: 6
-    margin-top: -16
+    height: 0
+    margin-top: 0
     visible: false
-
-    $on:
-      visible: true
-      margin-top: 8
 
   HorizontalSeparator
     anchors.left: parent.left
@@ -192,15 +189,16 @@ EnterGameWindow
     anchors.top: prev.bottom
     margin-top: 10
 
+  // "Enable HTTP login" removed from the window: the server profile alone
+  // decides the login type (hidden widget keeps that state).
   QtCheckBox
     id: httpLoginBox
-    enabled: true
-    !text: tr('Enable HTTP login')
-    !tooltip: tr('If login fails using HTTPS (encrypted) try with HTTP (unencrypted)')
     anchors.left: parent.left
     anchors.right: parent.right
     anchors.top: prev.bottom
-    margin-top: 2
+    height: 0
+    margin-top: 0
+    visible: false
 
   HorizontalSeparator
     anchors.left: parent.left

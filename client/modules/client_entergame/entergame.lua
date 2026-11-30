@@ -73,7 +73,7 @@ local function onCharacterList(protocol, characters, account, otui)
     ServerList.add(G.host, G.port, g_game.getClientVersion(), httpLogin)
 
     -- Save 'Stay logged in' setting
-    g_settings.set('staylogged', enterGame:getChildById('stayLoggedBox'):isChecked())
+    g_settings.set('staylogged', false)
     g_settings.set('httpLogin', httpLogin)
 
     if enterGame:getChildById('rememberEmailBox'):isChecked() then
@@ -281,7 +281,7 @@ function EnterGame.init()
 
     local host = g_settings.get('host')
     local port = g_settings.get('port')
-    local stayLogged = g_settings.getBoolean('staylogged')
+    local stayLogged = false
     local autologin = g_settings.getBoolean('autologin')
     local httpLogin = g_settings.getBoolean('httpLogin')
     local clientVersion = g_settings.getInteger('client-version')
@@ -497,8 +497,8 @@ function EnterGame.terminate()
     EnterGame = nil
 end
 
--- Login window is centered on screen, moved down just enough to keep the "N" logo
--- of the client background fully visible; screen center without a background.
+-- Login window: always in the middle of the client window (any resolution or
+-- monitor); the background logo no longer moves it.
 local placeEvent = nil
 
 local function placeUnderLogo()
@@ -506,21 +506,16 @@ local function placeUnderLogo()
     if not enterGame or enterGame:isDestroyed() or not enterGame:isVisible() then
         return
     end
-    local bg = modules.client_background
-    local anchor = bg and bg.getLogoAnchor and bg.getLogoAnchor()
     local parent = enterGame:getParent()
-    if not anchor or not parent then
+    if not parent then
         return
     end
     local area = parent:getRect()
     local width, height = enterGame:getWidth(), enterGame:getHeight()
-    -- As close to the screen center as possible, but never over the logo.
-    local centered = area.y + math.floor((area.height - height) / 2)
-    local y = math.max(centered, anchor.y + 12)
-    y = math.min(y, area.y + area.height - height - 10)
-    y = math.max(y, area.y + 10)
+    local x = area.x + math.floor((area.width - width) / 2)
+    local y = area.y + math.floor((area.height - height) / 2)
     enterGame:breakAnchors()
-    enterGame:setPosition({ x = anchor.x - math.floor(width / 2), y = y })
+    enterGame:setPosition({ x = x, y = y })
     enterGame:bindRectToParent()
 end
 
@@ -588,7 +583,8 @@ function EnterGame.clearAccountFields()
 end
 
 function EnterGame.toggleStayLoggedBox(clientVersion, init)
-    local enabled = (clientVersion >= 1074)
+    -- "Stay logged during session" is removed from the login window.
+    local enabled = false
     if enabled == enterGame.stayLoggedBoxEnabled then
         return
     end
@@ -979,7 +975,7 @@ end
 
 function EnterGame.doLogin()
     if modules.client_nexusupdate and modules.client_nexusupdate.isBusy() then modules.client_nexusupdate.show() return end
-    G.stayLogged = enterGame:getChildById('stayLoggedBox'):isChecked()
+    G.stayLogged = false
     G.host = enterGame:getChildById('serverHostTextEdit'):getText()
     G.port = tonumber(enterGame:getChildById('serverPortTextEdit'):getText())
     local clientVersion = tonumber(clientBox:getText())
