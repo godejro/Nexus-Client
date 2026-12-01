@@ -119,6 +119,7 @@ local function setupWindowFrame()
         node.full = not node.full
         g_settings.setNode('launcherWindow', node)
         placeWindow()
+        if syncBrowserBounds then addEvent(syncBrowserBounds) end
     end
     -- Resize with the corner grip.
     local grip = win.grip
@@ -138,6 +139,7 @@ local function setupWindowFrame()
             width = math.max(WIN_MIN.width, math.min(maxW, from.width + mousePos.x - from.x)),
             height = math.max(WIN_MIN.height, math.min(maxH, from.height + mousePos.y - from.y)),
         })
+        if syncBrowserBounds then syncBrowserBounds() end
         return true
     end
     grip.onMouseRelease = function(self)
@@ -161,6 +163,7 @@ local function setupWindowFrame()
         local x = math.max(0, math.min(mousePos.x - self.moveFrom.x, root:getWidth() - self:getWidth()))
         local y = math.max(0, math.min(mousePos.y - self.moveFrom.y, root:getHeight() - bar:getHeight() - 34 - self:getHeight()))
         self:setPosition({ x = x, y = y })
+        if syncBrowserBounds then syncBrowserBounds() end
         return true
     end
     win.onMouseRelease = function(self)
@@ -452,6 +455,15 @@ local function viewRect()
     local r = view:getRect()
     return math.floor((r.x + 1) * sx + 0.5), math.floor((r.y + 1) * sy + 0.5),
         math.floor((r.width - 2) * sx + 0.5), math.floor((r.height - 2) * sy + 0.5)
+end
+
+-- The page follows the window at once while it is moved or resized.
+function syncBrowserBounds()
+    if not web.opened or not win or not win:isVisible() or not win.content.web:isVisible() then return end
+    -- Children are placed lazily; place them now so the page gets this frame's rectangle.
+    win:updateLayout() win.content:updateLayout() win.content.web:updateLayout()
+    local x, y, w, h = viewRect()
+    g_browser.setBounds(x, y, w, h)
 end
 
 local function webTick()

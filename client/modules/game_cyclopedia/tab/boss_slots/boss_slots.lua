@@ -339,9 +339,8 @@ function Cyclopedia.setBosstiarySlotsBossProgress(object, value, maxValue)
     object.fill:setImageRect(rect)
     object.ProgressValue:setText(value)
 
-    if maxValue <= value then
-        object.fill:setImageSource("/game_cyclopedia/images/bestiary/fill")
-    end
+    -- Gold bars, like the Bosstiary.
+    object.fill:setImageSource("/game_cyclopedia/images/boss/fill")
 end
 
 function Cyclopedia.bossSlotSelectBoss(widget)

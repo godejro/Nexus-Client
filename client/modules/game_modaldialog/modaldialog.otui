@@ -1,0 +1,68 @@
+ModalChoice < Label
+  font: verdana-11px-antialised
+  text-offset: 4 0
+  text-align: left
+  height: 16
+  focusable: true
+  color: #c0c0c0
+  background-color: #414141
+  $focus:
+    background-color: #585858
+    color: #ffffff
+  $hover !focus:
+    background-color: #4c4c4c
+
+ModalButton < Button
+  height: 20
+  margin-left: 6
+
+ModalDialogWindow < MainWindow
+  size: 380 160
+  &minimumWidth: 300
+
+  Label
+    id: message
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.right
+    text-wrap: true
+    text-auto-resize: true
+    color: #cccccc
+
+  TextList
+    id: choiceList
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: choiceScroll.left
+    margin-top: 8
+    height: 100
+    vertical-scrollbar: choiceScroll
+    background-color: #404040
+    border-width: 1
+    border-color: #2a2a2a
+    padding: 1
+    layout:
+      type: verticalBox
+
+  VerticalScrollBar
+    id: choiceScroll
+    anchors.top: message.bottom
+    anchors.right: parent.right
+    margin-top: 8
+    height: 100
+    step: 16
+    pixels-scroll: true
+
+  HorizontalSeparator
+    id: separator
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: buttons.top
+    margin-bottom: 8
+
+  UIWidget
+    id: buttons
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 22

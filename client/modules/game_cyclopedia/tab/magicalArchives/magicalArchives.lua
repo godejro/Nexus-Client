@@ -100,17 +100,30 @@ local function drawPreview(info)
         tile:addAnchor(AnchorTop, 'parent', AnchorTop)
         tile:setMarginLeft((x + radius) * cell)
         tile:setMarginTop((y + radius) * cell)
-        -- Stone floor tile: light face with a darker edge.
-        tile:setBackgroundColor(area[x .. ':' .. y] and '#9fb1b4' or '#8e9c9e')
-        tile:setBorderWidth(1)
-        tile:setBorderColor('#6b7779')
+        -- Metal floor plate like the Tibia 15 preview: flat grey face, light
+        -- top/left edge, dark bottom/right edge and four small rivets.
+        tile:setBackgroundColor('#8f9c9e')
         tile:setPhantom(true)
-        local face = g_ui.createWidget('UIWidget', tile)
-        face:fill('parent')
-        face:setMargin(2)
-        face:setBorderWidth(1)
-        face:setBorderColor('#b7c4c6')
-        face:setPhantom(true)
+        local function strip(anchorA, anchorB, w, h, color)
+            local part = g_ui.createWidget('UIWidget', tile)
+            part:addAnchor(anchorA[1], 'parent', anchorA[2])
+            part:addAnchor(anchorB[1], 'parent', anchorB[2])
+            part:setSize({ width = w, height = h })
+            part:setBackgroundColor(color)
+            part:setPhantom(true)
+            return part
+        end
+        strip({ AnchorTop, AnchorTop }, { AnchorLeft, AnchorLeft }, cell, 1, '#c3cdcf')
+        strip({ AnchorTop, AnchorTop }, { AnchorLeft, AnchorLeft }, 1, cell, '#c3cdcf')
+        strip({ AnchorBottom, AnchorBottom }, { AnchorLeft, AnchorLeft }, cell, 1, '#5d686a')
+        strip({ AnchorTop, AnchorTop }, { AnchorRight, AnchorRight }, 1, cell, '#5d686a')
+        if cell >= 20 then
+            for _, corner in ipairs({ { AnchorTop, AnchorLeft }, { AnchorTop, AnchorRight }, { AnchorBottom, AnchorLeft }, { AnchorBottom, AnchorRight } }) do
+                local rivet = strip({ corner[1], corner[1] }, { corner[2], corner[2] }, 2, 2, '#6e7a7c')
+                if corner[1] == AnchorTop then rivet:setMarginTop(3) else rivet:setMarginBottom(3) end
+                if corner[2] == AnchorLeft then rivet:setMarginLeft(3) else rivet:setMarginRight(3) end
+            end
+        end
         local isCaster = x == 0 and y == 0
         local isTarget = shape == 'target' and x == 0 and y == -2
         if (isCaster or isTarget) and g_game.getLocalPlayer() then
@@ -119,6 +132,9 @@ local function drawPreview(info)
             creature:setOutfit(isCaster and g_game.getLocalPlayer():getOutfit() or { type = 130, head = 78, body = 68, legs = 58, feet = 76 })
             creature:setDirection(isCaster and North or South)
             creature:setPhantom(true)
+            creature:setImageSource('')
+            creature:setBackgroundColor('#00000000')
+            creature:setBorderWidth(0)
         end
         if validEffect and area[x .. ':' .. y] then
             local effect = g_ui.createWidget('Effect', tile)

@@ -368,7 +368,7 @@ SlotBossSlots < UIWidget
   size: 222 360
   image-source: /images/ui/outfits/minipanel
   image-border: 20
-  color: #929292
+  color: #ffffff
   text-offset: 0 3
   text-align: top
   Label
@@ -443,7 +443,7 @@ SlotBossSlots < UIWidget
       !text: tr('Select')
       //font: verdana-bold-8px-antialiased
       text-offset: 0 -1
-      color: #C0C0C0
+      color: #ffffff
       enabled: false
       margin-bottom: 2
       margin-right: 2

@@ -11,7 +11,7 @@ UIWidget
     height: 50
     image-source: /images/ui/window_new
     image-border: 10
-    color: #929292
+    color: #ffffff
     text-offset: 0 3
     text-align: top
     !text: tr('Progress')
@@ -22,7 +22,7 @@ UIWidget
       margin-left: 10
       margin-bottom: 10
       !text: tr('Boss Points')
-      color: #C0C0C0
+      color: #ffffff
       text-auto-resize: true
     ProgressBackground
       id: PointsBar
@@ -36,7 +36,7 @@ UIWidget
         anchors.left: parent.left
         anchors.top: parent.top
         image-border: 5
-        image-source: /game_cyclopedia/images/bestiary/fill
+        image-source: /game_cyclopedia/images/boss/fill
       Label
         id: Value
         anchors.centerIn: parent
@@ -78,7 +78,7 @@ UIWidget
     anchors.right: RightBase.left
     anchors.top: RightBase.top
     !text: tr('Boosted Boss: The Source Of Co...')
-    color: #C0C0C0
+    color: #ffffff
     margin-left: 5
   UIWidget
     id: PedestalBase
@@ -110,7 +110,7 @@ UIWidget
     margin-bottom: 3
     text-auto-resize: true
     !text: tr('Total Kills')
-    color: #BEBEBE
+    color: #ffffff
   Label
     id: MainLabel
     anchors.centerIn: parent
@@ -118,4 +118,4 @@ UIWidget
     text-auto-resize: true
     text-align: center
     !text: tr('')
-    color: #C2C2C2
+    color: #ffffff

@@ -1,239 +1,163 @@
+-- Server dialogs (ModalDialog): the window takes the size its content needs
+-- (message, every choice in full, all buttons), within the screen.
 controllerModal = Controller:new()
 
-local MINIMUM_WIDTH_QT = 380
-local MINIMUM_WIDTH_OLD = 245
-local MAXIMUM_WIDTH = 600
-local MINIMUM_CHOICES = 4
-local MAXIMUM_CHOICES = 10
-local BASE_HEIGHT = 40
-local MAX_CHOICE_TEXT = 28
+local MIN_WIDTH = 300
+local MAX_WIDTH = 760
+local VISIBLE_CHOICES_MIN = 4
+local VISIBLE_CHOICES_MAX = 14
+local CHOICE_HEIGHT = 16
+
+local window
 
 local function destroyWindow()
-    local ui = controllerModal.ui
-    if ui then
-        controllerModal:unloadHtml()
+    if window then
+        window:destroy()
+        window = nil
     end
 end
 
 function controllerModal:onInit()
-    controllerModal:registerEvents(g_game, {
-        onModalDialog = onModalDialog
-    })
+    g_ui.importStyle('modaldialog')
+    controllerModal:registerEvents(g_game, { onModalDialog = onModalDialog })
 end
 
 function controllerModal:onTerminate()
+    destroyWindow()
 end
 
 function controllerModal:onGameEnd()
     destroyWindow()
 end
 
-local function createButtonHandler(id, buttonId, choiceList)
-    return function()
-        local focusedChoice = choiceList and choiceList:getFocusedChild()
-        local choice = (choiceList and choiceList.selectedChoice) or (focusedChoice and focusedChoice.choiceId) or 0xFF
-        g_game.answerModalDialog(id, buttonId, choice)
-        destroyWindow()
-    end
-end
-
-local function selectChoiceWidget(choiceList, choiceWidget, reason)
-    if not choiceList or not choiceWidget then
-        return
-    end
-
-    choiceList.selectedChoice = choiceWidget.choiceId
-    choiceList.selectedChoiceIndex = choiceWidget.choiceIndex
-    choiceList:focusChild(choiceWidget, reason or ActiveFocusReason)
-    choiceList:ensureChildVisible(choiceWidget)
-end
-
-local function shortText(text, maxLen)
-    return #text <= maxLen and text or text:sub(1, maxLen)
-end
-
 local function resolveModalButtons(buttons, enterButton, escapeButton)
-    if not buttons or #buttons == 0 then
-        return enterButton, escapeButton
-    end
-
-    local buttonExistsById = {}
-    for i = 1, #buttons do
-        local buttonId = buttons[i][1]
-        buttonExistsById[buttonId] = true
-    end
-
-    local firstButtonId = buttons[1][1]
-    local lastButtonId = buttons[#buttons][1]
-
-    if not buttonExistsById[enterButton] then
-        enterButton = firstButtonId
-    end
-
-    if not buttonExistsById[escapeButton] then
-        escapeButton = #buttons > 1 and lastButtonId or enterButton
-    end
-
+    if not buttons or #buttons == 0 then return enterButton, escapeButton end
+    local exists = {}
+    for i = 1, #buttons do exists[buttons[i][1]] = true end
+    local first, last = buttons[1][1], buttons[#buttons][1]
+    if not exists[enterButton] then enterButton = first end
+    if not exists[escapeButton] then escapeButton = #buttons > 1 and last or enterButton end
     if enterButton == escapeButton and #buttons > 1 then
         for i = #buttons, 1, -1 do
-            local candidateId = buttons[i][1]
-            if candidateId ~= enterButton then
-                escapeButton = candidateId
-                break
-            end
+            if buttons[i][1] ~= enterButton then escapeButton = buttons[i][1] break end
         end
     end
-
     return enterButton, escapeButton
 end
 
-local function calculateAndSetWidth(ui, messageLabel, buttonsWidth, message)
-    local horizontalPadding = ui:getPaddingLeft() + ui:getPaddingRight()
-    local totalButtonsWidth = buttonsWidth + horizontalPadding
-    local calculatedWidth = math.max(totalButtonsWidth, g_game.getFeature(GameEnterGameShowAppearance) and
-        MINIMUM_WIDTH_OLD or MINIMUM_WIDTH_QT)
-    if calculatedWidth > MAXIMUM_WIDTH then
-        calculatedWidth = MAXIMUM_WIDTH
-    end
-    local contentWidth = calculatedWidth - horizontalPadding
-    ui:setWidth(contentWidth)
-    messageLabel:setWidth(contentWidth)
-    messageLabel:setTextWrap(true)
-    return calculatedWidth
-end
-
-local function calculateChoicesHeight(choiceList, choices, labelHeight)
-    if #choices == 0 or not labelHeight then
-        return 0
-    end
-    local visibleChoices = math.min(MAXIMUM_CHOICES, math.max(MINIMUM_CHOICES, #choices))
-    local additionalHeight = visibleChoices * labelHeight + choiceList:getPaddingTop() + choiceList:getPaddingBottom()
-    choiceList:setHeight(additionalHeight)
-    return additionalHeight
-end
-
-local function applyFinalHeight(ui, messageLabel, additionalHeight)
-    local finalHeight = BASE_HEIGHT + additionalHeight + messageLabel:getHeight()
-    ui:setHeight(finalHeight)
-    controllerModal:findWidget('#choiceList'):setWidth(ui:getWidth() * 0.9) -- html not work "Width:100%"
+local function textWidth(widget, text)
+    widget:setText(text)
+    local size = widget:getTextSize()
+    return size and size.width or (#text * 7)
 end
 
 function onModalDialog(id, title, message, buttons, enterButton, escapeButton, choices, priority)
     destroyWindow()
-
-    -- C++ parse currently uses clientVersion for enter/escape byte order.
-    local protocolVersion = g_game.getProtocolVersion()
-    local clientVersion = g_game.getClientVersion()
-    local protocolAfter970 = protocolVersion > 970
-    local clientAfter970 = clientVersion > 970
-    if protocolAfter970 ~= clientAfter970 then
+    -- C++ parse uses clientVersion for the enter/escape byte order.
+    if (g_game.getProtocolVersion() > 970) ~= (g_game.getClientVersion() > 970) then
         enterButton, escapeButton = escapeButton, enterButton
     end
     enterButton, escapeButton = resolveModalButtons(buttons, enterButton, escapeButton)
-    local MINIMUM_WIDTH = g_game.getFeature(GameEnterGameShowAppearance) and MINIMUM_WIDTH_OLD or MINIMUM_WIDTH_QT
-    controllerModal:loadHtml('modaldialog.html')
-    local ui = controllerModal.ui
-    ui:hide()
-    ui:grabKeyboard()
-    local messageLabel = controllerModal:findWidget('#messageLabel')
-    local choiceList = controllerModal:findWidget('#choiceList')
-    local buttonsPanel = controllerModal:findWidget('#buttonsPanel')
-    local enterFunc = createButtonHandler(id, enterButton, choiceList)
-    local escapeFunc = createButtonHandler(id, escapeButton, choiceList)
-    local confirmKeysEnabledAt = g_clock.millis() + 180
-    local firstChoiceWidget = nil
-    ui:setTitle(title)
-    messageLabel:html(message)
-    local labelHeight = nil
-    local buttonsWidth = 0
-    local choicesCount = #choices
-    if choicesCount > 0 then
-        choiceList:setVisible(true)
-        for i = 1, choicesCount do
-            local choiceId = choices[i][1]
-            local choiceName = choices[i][2]
-            local displayName = shortText(choiceName, MAX_CHOICE_TEXT)
-            local choiceHtml = string.format('<div class="choice-item" style="width: %d;" data-choice-id="%d">%s</div>',
-                MINIMUM_WIDTH, choiceId, displayName)
-            local choiceWidget = controllerModal:createWidgetFromHTML(choiceHtml, choiceList)
-            if choiceWidget then
-                choiceWidget.choiceId = choiceId
-                choiceWidget.choiceIndex = i
-                if #choiceName > MAX_CHOICE_TEXT then
-                    choiceWidget:setTooltip(choiceName)
-                end
-                if not labelHeight then
-                    labelHeight = choiceWidget:getHeight()
-                end
-                choiceWidget.onClick = function()
-                    selectChoiceWidget(choiceList, choiceWidget, MouseFocusReason)
-                end
-                choiceWidget.onDoubleClick = enterFunc
-                if not firstChoiceWidget then
-                    firstChoiceWidget = choiceWidget
-                end
-            end
+
+    window = g_ui.createWidget('ModalDialogWindow', rootWidget)
+    window:setText(title)
+    local messageLabel = window:getChildById('message')
+    local choiceList = window:getChildById('choiceList')
+    local choiceScroll = window:getChildById('choiceScroll')
+    local buttonsPanel = window:getChildById('buttons')
+    local root = rootWidget
+    local paddingX = window:getPaddingLeft() + window:getPaddingRight()
+
+    -- Width: the longest choice, the buttons and the message's longest line.
+    local probe = g_ui.createWidget('ModalChoice', window)
+    probe:hide()
+    local widest = 0
+    for _, choice in ipairs(choices) do widest = math.max(widest, textWidth(probe, tostring(choice[2])) + 14) end
+    local buttonWidths, buttonsTotal = {}, 0
+    for i, button in ipairs(buttons) do
+        local w = math.max(56, textWidth(probe, tostring(button[2])) + 20)
+        buttonWidths[i] = w
+        buttonsTotal = buttonsTotal + w + 6
+    end
+    local messageWidest = 0
+    for line in (tostring(message or '') .. '\n'):gmatch('([^\n]*)\n') do
+        messageWidest = math.max(messageWidest, textWidth(probe, line))
+    end
+    probe:destroy()
+    local contentWidth = math.max(MIN_WIDTH - paddingX, widest + 14, buttonsTotal, math.min(messageWidest, 520))
+    local width = math.min(math.min(MAX_WIDTH, root:getWidth() - 40), contentWidth + paddingX)
+    window:setWidth(width)
+
+    messageLabel:setText(message or '')
+    messageLabel:setVisible((message or '') ~= '')
+
+    local function answer(buttonId)
+        local focused = choiceList:getFocusedChild()
+        local choice = focused and focused.choiceId or 0xFF
+        g_game.answerModalDialog(id, buttonId, choice)
+        destroyWindow()
+    end
+
+    local firstChoice
+    if #choices > 0 then
+        for i, choice in ipairs(choices) do
+            local label = g_ui.createWidget('ModalChoice', choiceList)
+            label.choiceId = choice[1]
+            label:setText(tostring(choice[2]))
+            label:setBackgroundColor(i % 2 == 0 and '#484848' or '#414141')
+            label.onDoubleClick = function() answer(enterButton) return true end
+            firstChoice = firstChoice or label
+        end
+        local visible = math.min(VISIBLE_CHOICES_MAX, math.max(VISIBLE_CHOICES_MIN, #choices))
+        choiceList:setHeight(visible * CHOICE_HEIGHT + 2)
+        choiceScroll:setHeight(visible * CHOICE_HEIGHT + 2)
+        choiceScroll:setVisible(#choices > visible)
+        if #choices <= visible then
+            choiceList:removeAnchor(AnchorRight)
+            choiceList:addAnchor(AnchorRight, 'parent', AnchorRight)
         end
     else
-        choiceList:setVisible(false)
+        choiceList:hide()
+        choiceScroll:hide()
+        choiceList:setHeight(0)
     end
+
+    -- Buttons right-aligned in the server's order.
+    local previous
     for i = #buttons, 1, -1 do
+        local button = g_ui.createWidget('ModalButton', buttonsPanel)
+        button:setText(tostring(buttons[i][2]))
+        button:setWidth(buttonWidths[i])
+        button:addAnchor(AnchorTop, 'parent', AnchorTop)
+        if previous then
+            button:addAnchor(AnchorRight, previous:getId(), AnchorLeft)
+        else
+            button:addAnchor(AnchorRight, 'parent', AnchorRight)
+        end
+        button:setId('modalButton' .. i)
         local buttonId = buttons[i][1]
-        local buttonText = buttons[i][2]
-        local buttonHtml = string.format('<button class="modal-button">%s</button>', buttonText)
-        local button = controllerModal:createWidgetFromHTML(buttonHtml, buttonsPanel)
+        button.onClick = function() answer(buttonId) end
+        previous = button
+    end
 
-        if button then
-            button.onClick = createButtonHandler(id, buttonId, choiceList)
-            buttonsWidth = buttonsWidth + button:getWidth() + button:getMarginLeft() + button:getMarginRight()
+    local confirmAt = g_clock.millis() + 180
+    window.onEnter = function() if g_clock.millis() >= confirmAt then answer(enterButton) end end
+    window.onEscape = function() if g_clock.millis() >= confirmAt then answer(escapeButton) end end
+
+    -- Height once the message has its wrapped size.
+    local function fit()
+        if not window then return end
+        local messageHeight = messageLabel:isVisible() and messageLabel:getHeight() or 0
+        local listHeight = #choices > 0 and (choiceList:getHeight() + 8) or 0
+        local height = window:getPaddingTop() + window:getPaddingBottom() + messageHeight + listHeight + 8 + 2 + 8 + 22 + 6
+        window:setHeight(math.min(root:getHeight() - 40, height))
+        window:show()
+        window:raise()
+        window:focus()
+        if firstChoice then
+            choiceList:focusChild(firstChoice, KeyboardFocusReason)
         end
     end
-    ui.onKeyDown = function(_, keyCode, keyboardModifiers)
-        if keyboardModifiers ~= KeyboardNoModifier then
-            return false
-        end
-
-        if keyCode == KeyEscape then
-            if not ui:isVisible() or g_clock.millis() < confirmKeysEnabledAt then
-                return true
-            end
-            escapeFunc()
-            return true
-        end
-
-        if keyCode == KeyEnter then
-            if not ui:isVisible() or g_clock.millis() < confirmKeysEnabledAt then
-                return true
-            end
-            enterFunc()
-            return true
-        end
-
-        if keyCode == KeyUp and choiceList and choiceList:isVisible() then
-            choiceList:focusPreviousChild(KeyboardFocusReason)
-            selectChoiceWidget(choiceList, choiceList:getFocusedChild(), KeyboardFocusReason)
-            return true
-        end
-
-        if keyCode == KeyDown and choiceList and choiceList:isVisible() then
-            choiceList:focusNextChild(KeyboardFocusReason)
-            selectChoiceWidget(choiceList, choiceList:getFocusedChild(), KeyboardFocusReason)
-            return true
-        end
-
-        return false
-    end
-    calculateAndSetWidth(ui, messageLabel, buttonsWidth, message)
-    local additionalHeight = calculateChoicesHeight(choiceList, choices, labelHeight)
-    controllerModal:scheduleEvent(function()
-        applyFinalHeight(ui, messageLabel, additionalHeight)
-        ui:show()
-        ui:raise()
-        ui:focus()
-        ui:grabKeyboard()
-        confirmKeysEnabledAt = g_clock.millis() + 180
-        if firstChoiceWidget then
-            selectChoiceWidget(choiceList, firstChoiceWidget, KeyboardFocusReason)
-        end
-    end, 222, "lazyHeightHtml")
+    window:hide()
+    addEvent(function() addEvent(fit) end)
 end

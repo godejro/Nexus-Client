@@ -339,6 +339,10 @@ local function isLetterKey(key)
 end
 
 local function chatBlocksKey(key)
+    -- Numpad keys walk only with NumLock off; with NumLock on they are digits.
+    if type(key) == 'string' and key:match('^Numpad%d$') and g_window.isNumLockOn and g_window.isNumLockOn() then
+        return true
+    end
     if not isLetterKey(key) then return false end
     local console = modules.game_console
     return console and console.isChatEnabled and console.isChatEnabled() or false
