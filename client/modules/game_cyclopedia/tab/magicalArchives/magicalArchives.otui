@@ -52,8 +52,15 @@ UIWidget
       id: search
       anchors.bottom: parent.bottom
       anchors.left: parent.left
+      anchors.right: clearSearch.left
+      margin-right: 2
+      placeholder: Type to search
+    Button
+      id: clearSearch
+      anchors.bottom: parent.bottom
       anchors.right: parent.right
-      placeholder: Name or spell words
+      size: 18 18
+      text: X
     TextList
       id: list
       anchors.top: level.bottom
@@ -82,63 +89,65 @@ UIWidget
     margin-left: 8
     text: Spell / Rune Information
     padding: 22 6 6 6
-    UIWidget
-      id: icon
+    FlatPanel
+      id: header
       anchors.top: parent.top
       anchors.left: parent.left
-      size: 32 32
-    Label
-      id: name
-      anchors.left: icon.right
       anchors.right: parent.right
-      anchors.top: icon.top
-      margin-left: 7
-      height: 18
-      color: #ffffff
-    Label
-      id: words
-      anchors.top: name.bottom
-      anchors.left: name.left
-      anchors.right: parent.right
-      color: #ffffff
+      height: 44
+      padding: 5
+      UIWidget
+        id: icon
+        anchors.top: parent.top
+        anchors.left: parent.left
+        size: 32 32
+      Label
+        id: name
+        anchors.left: icon.right
+        anchors.top: icon.top
+        margin-left: 7
+        width: 260
+        height: 16
+        font: verdana-11px-rounded
+        color: #ffffff
+      Label
+        id: words
+        anchors.top: name.bottom
+        anchors.left: name.left
+        width: 260
+        color: #dfdfdf
+      Label
+        id: level
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        width: 120
+        text-align: right
+        font: verdana-11px-rounded
+        color: #dfdfdf
     Button
       id: combat
-      anchors.top: icon.bottom
+      anchors.top: header.bottom
       anchors.left: parent.left
-      margin-top: 8
-      width: 150
+      margin-top: 6
+      size: 150 24
       text: Combat Stats
     Button
       id: additional
       anchors.top: combat.top
       anchors.left: combat.right
       margin-left: 4
-      width: 150
+      size: 150 24
       text: Additional
-    FlatPanel
+    UIWidget
       id: statistics
       anchors.top: combat.bottom
       anchors.left: parent.left
       anchors.right: parent.right
-      height: 100
+      height: 81
       margin-top: 4
-      padding: 7
-      Label
-        id: left
-        anchors.top: parent.top
-        anchors.left: parent.left
-        width: 205
-        height: 86
-        text-wrap: true
-        color: #eeeeee
-      Label
-        id: right
-        anchors.top: parent.top
-        anchors.left: left.right
-        anchors.right: parent.right
-        height: 86
-        text-wrap: true
-        color: #eeeeee
+      background-color: #2a2a2a
+      border-width: 1
+      border-color: #555555
     FlatPanel
       id: preview
       anchors.top: statistics.bottom
@@ -151,6 +160,6 @@ UIWidget
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 18
+        height: 16
         text-align: center
         color: #bdbdbd

@@ -334,6 +334,62 @@ LauncherWindow < UIWidget
     margin-right: 8
     size: 24 22
     text: X
+  LauncherButton
+    id: maximize
+    anchors.top: parent.top
+    anchors.right: close.left
+    margin-top: 8
+    margin-right: 4
+    size: 24 22
+    !tooltip: tr('Full screen')
+    UIWidget
+      id: back
+      anchors.centerIn: parent
+      margin-left: 2
+      margin-top: -2
+      size: 10 8
+      border-width: 1
+      border-color: #dfe8f3
+      phantom: true
+      visible: false
+    UIWidget
+      id: front
+      anchors.centerIn: parent
+      size: 10 8
+      border-width: 1
+      border-color: #dfe8f3
+      border-width-top: 2
+      background-color: #182638
+      phantom: true
+  UIWidget
+    id: grip
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    size: 16 16
+    !tooltip: tr('Drag to resize')
+    UIWidget
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin: 3
+      size: 3 3
+      background-color: #5a7fa8
+      phantom: true
+    UIWidget
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-right: 3
+      margin-bottom: 8
+      size: 3 3
+      background-color: #5a7fa8
+      phantom: true
+    UIWidget
+      anchors.right: parent.right
+      anchors.bottom: parent.bottom
+      margin-right: 8
+      margin-bottom: 3
+      size: 3 3
+      background-color: #5a7fa8
+      phantom: true
 
   UIWidget
     id: content

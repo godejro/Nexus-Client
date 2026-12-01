@@ -68,6 +68,110 @@ local function openUrl(url)
 end
 
 -- ------------------------------------------------------------ layout
+-- The Servers / Server Forge window: its size and place (or full screen)
+-- are remembered between sessions; it always stays on the screen above the
+-- button bar.
+local WIN_MIN = { width = 620, height = 380 }
+local function windowRect()
+    local node = g_settings.getNode('launcherWindow') or {}
+    return node
+end
+local function saveWindowRect()
+    if not win then return end
+    local node = windowRect()
+    if not node.full then
+        node.x, node.y = win:getX(), win:getY()
+        node.width, node.height = win:getWidth(), win:getHeight()
+    end
+    g_settings.setNode('launcherWindow', node)
+end
+function placeWindow()
+    if not win or not bar then return end
+    local root = g_ui.getRootWidget()
+    local areaHeight = root:getHeight() - bar:getHeight() - 34
+    local node = windowRect()
+    local width, height, x, y
+    if node.full then
+        width, height, x, y = root:getWidth() - 20, areaHeight - 10, 10, 10
+    else
+        width = math.max(WIN_MIN.width, tonumber(node.width) or 820)
+        height = math.max(WIN_MIN.height, tonumber(node.height) or 540)
+        width = math.min(width, root:getWidth() - 20)
+        height = math.min(height, areaHeight - 10)
+        x = tonumber(node.x) or math.floor((root:getWidth() - width) / 2)
+        y = tonumber(node.y) or math.floor((areaHeight - height) / 2)
+        x = math.max(0, math.min(x, root:getWidth() - width))
+        y = math.max(0, math.min(y, areaHeight - height))
+    end
+    win:setSize({ width = width, height = height })
+    win:setPosition({ x = x, y = y })
+    if win.maximize then
+        win.maximize.back:setVisible(node.full == true)
+        win.maximize:setTooltip(node.full and tr('Restore size') or tr('Full screen'))
+        win.grip:setVisible(not node.full)
+    end
+end
+
+local function setupWindowFrame()
+    win.maximize.onClick = function()
+        local node = windowRect()
+        if not node.full then saveWindowRect() node = windowRect() end
+        node.full = not node.full
+        g_settings.setNode('launcherWindow', node)
+        placeWindow()
+    end
+    -- Resize with the corner grip.
+    local grip = win.grip
+    grip.onMousePress = function(self, mousePos, button)
+        if button ~= MouseLeftButton then return false end
+        self.dragFrom = { x = mousePos.x, y = mousePos.y, width = win:getWidth(), height = win:getHeight() }
+        self:grabMouse()
+        return true
+    end
+    grip.onMouseMove = function(self, mousePos)
+        local from = self.dragFrom
+        if not from then return false end
+        local root = g_ui.getRootWidget()
+        local maxW = root:getWidth() - win:getX() - 4
+        local maxH = root:getHeight() - bar:getHeight() - 34 - win:getY()
+        win:setSize({
+            width = math.max(WIN_MIN.width, math.min(maxW, from.width + mousePos.x - from.x)),
+            height = math.max(WIN_MIN.height, math.min(maxH, from.height + mousePos.y - from.y)),
+        })
+        return true
+    end
+    grip.onMouseRelease = function(self)
+        if not self.dragFrom then return false end
+        self.dragFrom = nil
+        self:ungrabMouse()
+        saveWindowRect()
+        return true
+    end
+    -- Move by dragging the title strip.
+    win.onMousePress = function(self, mousePos, button)
+        if button ~= MouseLeftButton or windowRect().full then return false end
+        if mousePos.y - self:getY() > 34 or self:getChildByPos(mousePos) ~= nil and self:getChildByPos(mousePos) ~= self.title then return false end
+        self.moveFrom = { x = mousePos.x - self:getX(), y = mousePos.y - self:getY() }
+        self:grabMouse()
+        return true
+    end
+    win.onMouseMove = function(self, mousePos)
+        if not self.moveFrom then return false end
+        local root = g_ui.getRootWidget()
+        local x = math.max(0, math.min(mousePos.x - self.moveFrom.x, root:getWidth() - self:getWidth()))
+        local y = math.max(0, math.min(mousePos.y - self.moveFrom.y, root:getHeight() - bar:getHeight() - 34 - self:getHeight()))
+        self:setPosition({ x = x, y = y })
+        return true
+    end
+    win.onMouseRelease = function(self)
+        if not self.moveFrom then return false end
+        self.moveFrom = nil
+        self:ungrabMouse()
+        saveWindowRect()
+        return true
+    end
+end
+
 -- The login window ends right below its Login button.
 -- Only measured while shown (hidden widgets keep old positions) and only
 -- trusted when the result is a sane height.
@@ -82,10 +186,7 @@ local function center()
     local root = g_ui.getRootWidget()
     card:setPosition({ x = math.floor((root:getWidth() - card:getWidth()) / 2), y = math.floor((root:getHeight() - card:getHeight()) / 2) })
     bar:setPosition({ x = math.floor((root:getWidth() - bar:getWidth()) / 2), y = root:getHeight() - bar:getHeight() - 24 })
-    local width = math.min(820, root:getWidth() - 40)
-    local height = math.min(540, root:getHeight() - bar:getHeight() - 60)
-    win:setSize({ width = width, height = height })
-    win:setPosition({ x = math.floor((root:getWidth() - width) / 2), y = math.floor((root:getHeight() - bar:getHeight() - 24 - height) / 2) })
+    placeWindow()
     if chars then
         local h = math.min(420, root:getHeight() - 40)
         chars:setHeight(h)
@@ -698,6 +799,7 @@ function init()
     card = g_ui.createWidget('LauncherLogin', root) card:setId('launcherLogin')
     bar = g_ui.createWidget('LauncherBar', root) bar:setId('launcherBar')
     win = g_ui.createWidget('LauncherWindow', root) win:setId('launcherWindow') win:hide()
+    setupWindowFrame()
     chars = g_ui.createWidget('LauncherChars', root) chars:setId('launcherCharacters') chars:hide()
     -- Above the background picture, below every other window.
     chars:lower() win:lower() bar:lower() card:lower()
