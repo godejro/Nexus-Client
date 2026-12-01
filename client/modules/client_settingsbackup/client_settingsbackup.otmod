@@ -1,0 +1,10 @@
+Module
+  name: client_settingsbackup
+  description: Export and import of client settings, hotkeys, window layout and bot configuration
+  author: CWELBOT
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1122
+  scripts: [ settingsbackup ]
+  @onLoad: init()
+  @onUnload: terminate()

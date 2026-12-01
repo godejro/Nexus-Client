@@ -100,6 +100,58 @@ g_resources.setupUserWriteDir(('%s/'):format(g_app.getCompactName()))
 -- search all packages
 g_resources.searchAndAddPackages('/', '.otpkg', true)
 
+-- A settings backup chosen in Client Settings > Help > Settings backup is
+-- written back here, before settings, hotkeys and the bot are loaded.
+do
+    local function restoreSettings()
+        if not g_resources.fileExistsInWorkDir('backups/pending-restore.txt') then return end
+        local name = (g_resources.readFileContentsFromWorkDir('backups/pending-restore.txt') or ''):match('^[%w_%.%-]+%.clientbackup$')
+        g_resources.writeFileContentsToWorkDir('backups/pending-restore.txt', '')
+        if not name then return end
+        local result = { ok = false, files = 0 }
+        SettingsRestored = result
+        local text = g_resources.readFileContentsFromWorkDir('backups/' .. name)
+        if type(text) ~= 'string' or text:sub(1, 25) ~= 'CLIENT-SETTINGS-BACKUP 1\n' then result.error = 'not a settings backup' return end
+        if not g_forge or not g_forge.writeFile then result.error = 'this exe cannot restore backups' return end
+        result.created = text:match('\ncreated ([^\n]+)')
+        local writeRoot = g_resources.getWriteDir():gsub('[/\\]+$', '')
+        local workAllowed = { 'CWELBOT/configs/', 'CWELBOT/cavebot/', 'CWELBOT/lua scripts/', 'CWELBOT/imports/' }
+        local position = 1
+        while true do
+            local lineEnd = text:find('\n', position, true)
+            if not lineEnd then break end
+            local line = text:sub(position, lineEnd - 1)
+            position = lineEnd + 1
+            local root, size, path = line:match('^FILE (%a+) (%d+) (.+)$')
+            if root then
+                size = tonumber(size)
+                local data = text:sub(position, position + size - 1)
+                position = position + size + 1
+                local safe = #data == size and not path:find('..', 1, true) and not path:find('[\\:%z]') and path:sub(1, 1) ~= '/'
+                if safe and root == 'write' then
+                    local folder = path:match('^(.*)/[^/]+$')
+                    if folder then g_forge.makeDirs(writeRoot .. '/' .. folder) end
+                    if g_forge.writeFile(writeRoot .. '/' .. path, data) then result.files = result.files + 1 end
+                elseif safe and root == 'work' then
+                    local allowed = false
+                    for _, prefix in ipairs(workAllowed) do if path:sub(1, #prefix) == prefix then allowed = true end end
+                    if allowed and g_resources.writeFileContentsToWorkDir(path, data) then result.files = result.files + 1 end
+                end
+            elseif line == 'END' then
+                result.ok = true
+                break
+            end
+        end
+        if not result.ok then result.error = 'the backup file is incomplete' end
+        g_logger.info(('Settings backup %s restored: %d files%s'):format(name, result.files, result.ok and '' or ' (incomplete)'))
+    end
+    local ok, err = pcall(restoreSettings)
+    if not ok then
+        SettingsRestored = { ok = false, error = tostring(err) }
+        g_logger.error('Settings restore: ' .. tostring(err))
+    end
+end
+
 -- load settings
 g_configs.loadSettings('/config.otml')
 

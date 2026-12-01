@@ -44,3 +44,13 @@ UIWidget
       anchors.top: parent.top
       @onClick: |
         if modules.client_errorreport then modules.client_errorreport.create() end
+    QtButton
+      id: settingsBackup
+      !text: tr('Settings backup')
+      !tooltip: tr('Export or restore settings, hotkeys, window layout and bot configuration.')
+      size: 130 20
+      anchors.left: prev.right
+      anchors.top: parent.top
+      margin-left: 10
+      @onClick: |
+        if modules.client_settingsbackup then modules.client_settingsbackup.show() end
