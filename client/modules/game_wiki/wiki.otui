@@ -1,0 +1,111 @@
+WikiButton < UIButton
+  height: 22
+  font: verdana-11px-rounded
+  color: #dfe8f3
+  text-align: center
+  background-color: #182638
+  border-width: 1
+  border-color: #2f4a6a
+  $hover !disabled:
+    background-color: #21395a
+    border-color: #4a86c0
+    color: #ffffff
+  $pressed:
+    background-color: #142d4a
+  $disabled:
+    color: #5c6878
+
+MainWindow
+  id: wikiWindow
+  size: 720 520
+  padding: 10
+  padding-top: 30
+  image-color: alpha
+  background-color: #121925f6
+  border-width: 1
+  border-color: #2b3a4d
+  !text: tr('Wiki')
+  @onEscape: modules.game_wiki.close()
+  WikiButton
+    id: back
+    anchors.top: parent.top
+    anchors.left: parent.left
+    width: 28
+    text: <
+  WikiButton
+    id: forward
+    anchors.top: parent.top
+    anchors.left: back.right
+    margin-left: 3
+    width: 28
+    text: >
+  TextEdit
+    id: search
+    anchors.top: parent.top
+    anchors.left: forward.right
+    anchors.right: go.left
+    margin-left: 6
+    margin-right: 4
+    height: 22
+  WikiButton
+    id: go
+    anchors.top: parent.top
+    anchors.right: external.left
+    margin-right: 4
+    width: 60
+    !text: tr('Search')
+  WikiButton
+    id: external
+    anchors.top: parent.top
+    anchors.right: closeButton.left
+    margin-right: 4
+    width: 110
+    !text: tr('Open in browser')
+  WikiButton
+    id: closeButton
+    anchors.top: parent.top
+    anchors.right: parent.right
+    width: 60
+    !text: tr('Close')
+  UIWidget
+    id: view
+    anchors.top: back.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: status.top
+    margin-top: 6
+    margin-bottom: 4
+    background-color: #0b1018
+    border-width: 1
+    border-color: #2b3a4d
+  Label
+    id: status
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    height: 14
+    color: #8fa3ba
+  ResizeBorder
+    id: rightResize
+    anchors.right: parent.right
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    margin-right: -10
+    margin-top: -30
+    margin-bottom: -10
+    width: 6
+    height: 100
+    minimum: 420
+    maximum: 1600
+  ResizeBorder
+    id: bottomResize
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-left: -10
+    margin-right: -10
+    margin-bottom: -10
+    width: 100
+    height: 6
+    minimum: 300
+    maximum: 1200

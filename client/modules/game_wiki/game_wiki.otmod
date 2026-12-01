@@ -1,0 +1,10 @@
+Module
+  name: game_wiki
+  description: Wiki of creatures and items in the built-in browser (right-click > Wiki)
+  author: CWELBOT
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1130
+  scripts: [ wiki ]
+  @onLoad: init()
+  @onUnload: terminate()

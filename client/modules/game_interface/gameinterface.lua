@@ -521,6 +521,27 @@ function tryExit()
     return true
 end
 
+function showSwitchCharacterMenu()
+    local list = modules.client_entergame and modules.client_entergame.CharacterList
+    if not list or not list.getCharacters then return end
+    local player = g_game.getLocalPlayer()
+    local current = player and player:getName() or ''
+    local characters = {}
+    for _, info in ipairs(list.getCharacters()) do characters[#characters + 1] = info end
+    table.sort(characters, function(a, b) return tostring(a.name):lower() < tostring(b.name):lower() end)
+    local menu = g_ui.createWidget('PopupMenu')
+    menu:setGameMenu(true)
+    for _, info in ipairs(characters) do
+        local label = info.name .. (info.worldName and info.worldName ~= '' and ('  (' .. info.worldName .. ')') or '')
+        if info.name == current then
+            menu:addOption(label .. '  *', function() end)
+        else
+            menu:addOption(label, function() list.switchTo(info.name, info.worldName) end)
+        end
+    end
+    menu:display(g_window.getMousePosition())
+end
+
 function tryLogout(prompt)
     if type(prompt) ~= 'boolean' then
         prompt = true
@@ -562,7 +583,7 @@ function tryLogout(prompt)
     end
 
     if prompt then
-        logoutWindow = displayGeneralBox(tr('Logout'), tr(msg), {
+        local buttons = {
             {
                 text = tr('No'),
                 callback = noCallback
@@ -572,7 +593,19 @@ function tryLogout(prompt)
                 callback = yesCallback
             },
             anchor = AnchorHorizontalCenter
-        }, yesCallback, noCallback)
+        }
+        -- Another character of the same account, without the character list.
+        local list = modules.client_entergame and modules.client_entergame.CharacterList
+        if g_game.isConnectionOk() and list and list.getCharacters and #list.getCharacters() > 1 then
+            table.insert(buttons, 1, {
+                text = tr('Switch character'),
+                callback = function()
+                    noCallback()
+                    showSwitchCharacterMenu()
+                end
+            })
+        end
+        logoutWindow = displayGeneralBox(tr('Logout'), tr(msg), buttons, yesCallback, noCallback)
     else
         yesCallback()
     end
@@ -765,6 +798,13 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
             menu:addOption(tr('Cyclopedia'), function()
                 modules.game_cyclopedia.Cyclopedia.openItem(lookThing:getId())
             end, shortcut)
+        end
+        -- Wiki page of the creature or item in the built-in browser (game_wiki).
+        if modules.game_wiki and modules.game_wiki.nameOf then
+            local wikiName = modules.game_wiki.nameOf(creatureThing or lookThing)
+            if wikiName then
+                menu:addOption(tr('Wiki') .. ': ' .. wikiName, function() modules.game_wiki.open(wikiName) end)
+            end
         end
         if clientVersion >= 1511 and modules.game_proficiency and lookThing:getProficiencyId() > 0 then
             menu:addOption(tr("Weapon Proficiency"), function()

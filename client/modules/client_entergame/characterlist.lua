@@ -893,6 +893,37 @@ function CharacterList.toggleAutoReconnect()
     return g_settings.getBoolean('autoReconnect', false)
 end
 
+-- Characters of the account logged in last (for switching in game).
+function CharacterList.getCharacters()
+    return G.characters or {}
+end
+
+-- Logs out (when online) and logs in the given character of the same account.
+function CharacterList.switchTo(characterName, worldName)
+    for _, info in ipairs(G.characters or {}) do
+        if info.name == characterName and (not worldName or info.worldName == worldName) then
+            local world = G.worlds and G.worlds[info.worldName]
+            local charInfo = {
+                worldHost = info.worldIp or (world and world.worldIp),
+                worldPort = info.worldPort or (world and world.worldPort),
+                worldName = info.worldName,
+                characterName = info.name
+            }
+            removeAutoReconnectEvent()
+            tryLogin(charInfo)
+            -- safeLogout is refused during a fight: say so instead of nothing.
+            scheduleEvent(function()
+                local player = g_game.isOnline() and g_game.getLocalPlayer()
+                if player and player:getName() ~= characterName and modules.game_textmessage then
+                    modules.game_textmessage.displayFailureMessage(tr('You cannot log out right now, so the character was not switched.'))
+                end
+            end, 6000)
+            return true
+        end
+    end
+    return false
+end
+
 function CharacterList.doLogin()
     removeAutoReconnectEvent()
     local selected = characterList:getFocusedChild()
