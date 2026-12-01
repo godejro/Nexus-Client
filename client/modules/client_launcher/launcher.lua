@@ -402,20 +402,6 @@ showWeb = function(url, from, home)
     web.event = cycleEvent(webTick, 200)
 end
 
--- Sites in the Servers browser: otservlist.org and your servers' websites
--- (there you create accounts).
-local function fillSites()
-    local combo = win.content.web.site
-    combo.filling = true
-    combo:clearOptions()
-    combo:addOption(tr('Find servers (otservlist.org)'), 'https://otservlist.org/')
-    local manager = profiles()
-    for _, profile in ipairs(manager and manager.getSortedProfiles() or {}) do
-        combo:addOption(tr('Create account') .. ': ' .. (profile.name or profile.id), websiteOf(profile))
-    end
-    combo.filling = false
-end
-
 local TITLES = { servers = 'SERVERS', forge = 'SERVER FORGE' }
 setTab = function(name)
     tab = name
@@ -436,7 +422,6 @@ setTab = function(name)
     if window then window:hide() end
     if name == 'play' then pullForm() end
     if name == 'servers' and browserReady() then
-        fillSites()
         showWeb(web.lastUrl or 'https://otservlist.org/', 'servers', 'https://otservlist.org/')
     elseif name == 'servers' then
         fillAccounts()
@@ -816,10 +801,6 @@ function init()
     webBox.address.onKeyPress = function(_, keyCode)
         if keyCode == KeyEnter or keyCode == KeyReturn then go() return true end
         return false
-    end
-    webBox.site.onOptionChange = function(_, _, data)
-        if webBox.site.filling or not data or data == '' then return end
-        g_browser.navigate(data)
     end
     win.content.accounts.browse.onClick = function() openUrl('https://otservlist.org/') end
 
