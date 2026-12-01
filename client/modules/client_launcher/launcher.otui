@@ -70,191 +70,167 @@ LauncherRow < UIWidget
     size: 70 24
     !text: tr('Website')
 
-LauncherPanel < UIWidget
-  size: 960 600
+LauncherLogin < UIWidget
+  size: 380 330
+  background-color: #121925f0
+  border-width: 1
+  border-color: #2b3a4d
+  padding: 18
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    font: verdana-11px-rounded
+    color: #ffffff
+    !text: tr('LOGIN')
+  Label
+    id: emailLabel
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    margin-top: 16
+    color: #8fa3ba
+    !text: tr('Account Name / Email')
+  Button
+    id: showEmail
+    anchors.top: emailLabel.bottom
+    anchors.right: parent.right
+    margin-top: 4
+    size: 54 26
+    !text: tr('Show')
+  TextEdit
+    id: email
+    anchors.top: emailLabel.bottom
+    anchors.left: parent.left
+    anchors.right: showEmail.left
+    margin-top: 4
+    margin-right: 6
+    height: 26
+    text-hidden: true
+  Label
+    id: passwordLabel
+    anchors.top: email.bottom
+    anchors.left: parent.left
+    margin-top: 10
+    color: #8fa3ba
+    !text: tr('Password')
+  Button
+    id: showPassword
+    anchors.top: passwordLabel.bottom
+    anchors.right: parent.right
+    margin-top: 4
+    size: 54 26
+    !text: tr('Show')
+  TextEdit
+    id: password
+    anchors.top: passwordLabel.bottom
+    anchors.left: parent.left
+    anchors.right: showPassword.left
+    margin-top: 4
+    margin-right: 6
+    height: 26
+    text-hidden: true
+  Label
+    id: serverLabel
+    anchors.top: password.bottom
+    anchors.left: parent.left
+    margin-top: 10
+    color: #8fa3ba
+    !text: tr('Server')
+  ComboBox
+    id: server
+    anchors.top: serverLabel.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 4
+    height: 24
+  CheckBox
+    id: remember
+    anchors.top: server.bottom
+    anchors.left: parent.left
+    margin-top: 12
+    width: 150
+    !text: tr('Remember email')
+  CheckBox
+    id: autoLogin
+    anchors.top: server.bottom
+    anchors.left: remember.right
+    margin-top: 12
+    margin-left: 20
+    width: 120
+    !text: tr('Auto login')
+  Button
+    id: login
+    anchors.top: remember.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 16
+    height: 32
+    font: verdana-11px-rounded
+    !text: tr('Login')
+
+LauncherBarButton < Button
+  size: 120 30
+  font: verdana-11px-rounded
+
+LauncherBar < UIWidget
+  size: 396 42
   background-color: #0e131acc
   border-width: 1
   border-color: #2b3a4d
-  focusable: false
+  padding: 6
 
-  UIWidget
-    id: sidebar
-    anchors.top: parent.top
-    anchors.bottom: parent.bottom
+  LauncherBarButton
+    id: servers
     anchors.left: parent.left
-    width: 180
-    background-color: #0a0e14e6
-    padding: 12 0
+    anchors.verticalCenter: parent.verticalCenter
+    !text: tr('Servers')
+  LauncherBarButton
+    id: forge
+    anchors.left: servers.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    !text: tr('Server Forge')
+  LauncherBarButton
+    id: accounts
+    anchors.left: forge.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    !text: tr('Account Maker')
 
-    Label
-      id: brand
-      anchors.top: parent.top
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-left: 14
-      height: 24
-      font: verdana-11px-rounded
-      color: #ffffff
-      !text: tr('LAUNCHER')
+LauncherWindow < UIWidget
+  size: 820 540
+  background-color: #0e131af0
+  border-width: 1
+  border-color: #2b3a4d
+  focusable: true
 
-    LauncherTab
-      id: tabPlay
-      anchors.top: brand.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 18
-      !text: tr('Play')
-    LauncherTab
-      id: tabServers
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 2
-      !text: tr('Servers')
-    LauncherTab
-      id: tabForge
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 2
-      !text: tr('Server Forge')
-    LauncherTab
-      id: tabAccounts
-      anchors.top: prev.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-top: 2
-      !text: tr('Accounts')
-
-    Label
-      id: footer
-      anchors.bottom: parent.bottom
-      anchors.left: parent.left
-      anchors.right: parent.right
-      margin-left: 14
-      color: #5f7189
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    margin-top: 12
+    margin-left: 14
+    font: verdana-11px-rounded
+    color: #ffffff
+  Button
+    id: close
+    anchors.top: parent.top
+    anchors.right: parent.right
+    margin-top: 8
+    margin-right: 8
+    size: 24 22
+    text: X
 
   UIWidget
     id: content
-    anchors.top: parent.top
+    anchors.top: title.bottom
     anchors.bottom: parent.bottom
-    anchors.left: sidebar.right
+    anchors.left: parent.left
     anchors.right: parent.right
+    margin-top: 6
     padding: 14
     phantom: true
-
-    UIWidget
-      id: play
-      anchors.fill: parent
-
-      UIWidget
-        id: card
-        anchors.centerIn: parent
-        size: 380 330
-        background-color: #121925ee
-        border-width: 1
-        border-color: #2b3a4d
-        padding: 18
-
-        Label
-          id: title
-          anchors.top: parent.top
-          anchors.left: parent.left
-          font: verdana-11px-rounded
-          color: #ffffff
-          !text: tr('LOGIN')
-        Label
-          id: serverLabel
-          anchors.top: title.bottom
-          anchors.left: parent.left
-          margin-top: 16
-          color: #8fa3ba
-          !text: tr('Server')
-        ComboBox
-          id: server
-          anchors.top: serverLabel.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 4
-          height: 24
-        Label
-          id: emailLabel
-          anchors.top: server.bottom
-          anchors.left: parent.left
-          margin-top: 12
-          color: #8fa3ba
-          !text: tr('Email')
-        TextEdit
-          id: email
-          anchors.top: emailLabel.bottom
-          anchors.left: parent.left
-          anchors.right: showEmail.left
-          margin-top: 4
-          margin-right: 6
-          height: 26
-          text-hidden: true
-        Button
-          id: showEmail
-          anchors.top: emailLabel.bottom
-          margin-top: 4
-          anchors.right: parent.right
-          size: 54 26
-          !text: tr('Show')
-        Label
-          id: passwordLabel
-          anchors.top: email.bottom
-          anchors.left: parent.left
-          margin-top: 10
-          color: #8fa3ba
-          !text: tr('Password')
-        TextEdit
-          id: password
-          anchors.top: passwordLabel.bottom
-          anchors.left: parent.left
-          anchors.right: showPassword.left
-          margin-top: 4
-          margin-right: 6
-          height: 26
-          text-hidden: true
-        Button
-          id: showPassword
-          anchors.top: passwordLabel.bottom
-          margin-top: 4
-          anchors.right: parent.right
-          size: 54 26
-          !text: tr('Show')
-        CheckBox
-          id: remember
-          anchors.top: password.bottom
-          anchors.left: parent.left
-          margin-top: 12
-          width: 150
-          !text: tr('Remember email')
-        CheckBox
-          id: autoLogin
-          anchors.top: password.bottom
-          anchors.left: remember.right
-          margin-top: 12
-          margin-left: 20
-          width: 120
-          !text: tr('Auto login')
-        Button
-          id: login
-          anchors.top: remember.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 18
-          height: 32
-          font: verdana-11px-rounded
-          !text: tr('Login')
-        Button
-          id: createAccount
-          anchors.top: login.bottom
-          anchors.left: parent.left
-          anchors.right: parent.right
-          margin-top: 8
-          height: 24
-          !text: tr('Create account on the server website')
 
     UIWidget
       id: servers

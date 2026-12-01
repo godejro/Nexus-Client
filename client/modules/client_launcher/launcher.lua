@@ -1,13 +1,10 @@
--- Launcher: the start screen of the client (it replaces the old login
--- window, which stays hidden and still does the actual login).
---
--- Tabs:
---   Play         - the login form, inside the launcher (it drives the
---                  client's own login window, which stays hidden)
---   Servers      - server list read from otservlist.org (50 per page)
---   Server Forge - adds a server (runs the profile tool) and lists profiles
---   Accounts     - "Create account" opens the server's website
-local panel
+-- Start screen of the client:
+--   Login (middle of the screen) - Account Name / Email, Password, Server.
+--     It drives the client's own login window, which stays hidden.
+--   Buttons at the bottom (one group): Servers (list from otservlist.org),
+--     Server Forge (adds a server / profiles), Account Maker (create an
+--     account on the server's website). Each opens its own window.
+local card, bar, win
 local tab
 local servers = { page = 1, sort = 'server_points-desc', rows = {}, loading = nil }
 local savedPlace
@@ -69,13 +66,31 @@ local function openUrl(url)
 end
 
 -- ------------------------------------------------------------ layout
+-- The login window ends right below its Login button.
+local function fitCard()
+    if not card or card:isDestroyed() then return end
+    local need = card.login:getY() + card.login:getHeight() - card:getY() + card:getPaddingBottom()
+    if need > 120 and math.abs(need - card:getHeight()) > 1 then card:setHeight(need) end
+end
+
 local function center()
-    if not panel or panel:isDestroyed() then return end
+    if not card or card:isDestroyed() then return end
     local root = g_ui.getRootWidget()
-    local width = math.min(960, root:getWidth() - 40)
-    local height = math.min(600, root:getHeight() - 40)
-    panel:setSize({ width = width, height = height })
-    panel:setPosition({ x = math.floor((root:getWidth() - width) / 2), y = math.floor((root:getHeight() - height) / 2) })
+    card:setPosition({ x = math.floor((root:getWidth() - card:getWidth()) / 2), y = math.floor((root:getHeight() - card:getHeight()) / 2) })
+    bar:setPosition({ x = math.floor((root:getWidth() - bar:getWidth()) / 2), y = root:getHeight() - bar:getHeight() - 24 })
+    local width = math.min(820, root:getWidth() - 40)
+    local height = math.min(540, root:getHeight() - bar:getHeight() - 60)
+    win:setSize({ width = width, height = height })
+    win:setPosition({ x = math.floor((root:getWidth() - width) / 2), y = math.floor((root:getHeight() - bar:getHeight() - 24 - height) / 2) })
+end
+
+-- Login + button bar (+ an open window) together.
+local function showStart(visible)
+    if not card then return end
+    card:setVisible(visible)
+    bar:setVisible(visible)
+    if not visible then win:hide() end
+    if visible then center() fitCard() center() end
 end
 
 -- The client's own login window stays hidden: the launcher's Play form
@@ -96,20 +111,16 @@ end
 -- Copies what the client's window holds (after a server change it loads
 -- the remembered email / password of that server) into the Play form.
 local function pullForm()
-    if not panel then return end
-    local card = panel.content.play.card
+    if not card then return end
     local name, pass = hiddenField('accountNameTextEdit'), hiddenField('accountPasswordTextEdit')
     if name then card.email:setText(name:getText()) end
     if pass then card.password:setText(pass:getText()) end
     local remember, auto = hiddenField('rememberEmailBox'), hiddenField('autoLoginBox')
     if remember then card.remember:setChecked(remember:isChecked()) end
     if auto then card.autoLogin:setChecked(auto:isChecked()) end
-    local version = hiddenField('clientComboBox')
-    panel.sidebar.footer:setText(tr('Client') .. ' ' .. (version and version:getText() or ''))
 end
 
 local function pushForm()
-    local card = panel.content.play.card
     local name, pass = hiddenField('accountNameTextEdit'), hiddenField('accountPasswordTextEdit')
     if name then name:setText(card.email:getText()) end
     if pass then pass:setText(card.password:getText()) end
@@ -119,7 +130,6 @@ local function pushForm()
 end
 
 local function fillServerBox()
-    local card = panel.content.play.card
     local manager = profiles()
     card.filling = true
     card.server:clearOptions()
@@ -137,7 +147,7 @@ local function doLogin()
     pushForm()
     -- The launcher goes away while connecting; it comes back if the login
     -- fails or the character list is cancelled.
-    panel:hide()
+    showStart(false)
     EG.doLogin()
 end
 
@@ -146,12 +156,12 @@ local updateWait
 local updateWatch
 local function placeLogin()
     local window = enterGameWindow()
-    if window and window:isVisible() and panel then window:hide() end
-    if not panel or g_game.isOnline() then return end
+    if window and window:isVisible() and card then window:hide() end
+    if not card or g_game.isOnline() then return end
     -- While the client updates, only the update window is shown.
     local updater = modules.client_nexusupdate
     if updater and updater.isBusy and updater.isBusy() then
-        panel:hide()
+        showStart(false)
         if not updateWait then
             updateWait = scheduleEvent(function() updateWait = nil placeLogin() end, 300)
         end
@@ -159,7 +169,7 @@ local function placeLogin()
     end
     local list = modules.client_entergame and modules.client_entergame.CharacterList
     if list and list.isVisible and list.isVisible() then return end
-    panel:show()
+    if not card:isVisible() then showStart(true) end
     pullForm()
 end
 
@@ -168,8 +178,7 @@ local setTab
 local function selectProfile(profile)
     local box = hiddenField('profileComboBox')
     if box and profile then box:setCurrentOptionByData(profile.id) end
-    if panel and profile then
-        local card = panel.content.play.card
+    if card and profile then
         card.filling = true
         card.server:setCurrentOptionByData(profile.id, true)
         card.filling = false
@@ -200,7 +209,7 @@ local function profileRow(list, profile, actionText, action, website)
 end
 
 local function fillForge()
-    local list = panel.content.forge.profiles
+    local list = win.content.forge.profiles
     clearList(list)
     local manager = profiles()
     for _, profile in ipairs(manager and manager.getSortedProfiles() or {}) do
@@ -209,7 +218,7 @@ local function fillForge()
 end
 
 local function fillAccounts()
-    local list = panel.content.accounts.list
+    local list = win.content.accounts.list
     clearList(list)
     local manager = profiles()
     for _, profile in ipairs(manager and manager.getSortedProfiles() or {}) do
@@ -246,7 +255,7 @@ local function parseList(html)
 end
 
 local function showServers()
-    local box = panel.content.servers
+    local box = win.content.servers
     local list = box.list
     clearList(list)
     local query = box.search:getText():lower()
@@ -280,38 +289,42 @@ end
 
 local function loadServers()
     if not g_http or not g_http.get or not HTTP then
-        panel.content.servers.status:setText(tr('This client cannot download pages.'))
+        win.content.servers.status:setText(tr('This client cannot download pages.'))
         return
     end
     local url = string.format('https://otservlist.org/list-%s-%d.html', servers.sort, servers.page)
-    panel.content.servers.status:setText(tr('Loading') .. ' ' .. url .. ' ...')
+    win.content.servers.status:setText(tr('Loading') .. ' ' .. url .. ' ...')
     local operation = g_http.get(url, 15)
     servers.loading = operation
     HTTP.operations[operation] = { type = 'get', url = url, callback = function(data, err)
-        if servers.loading ~= operation or not panel or panel:isDestroyed() then return end
+        if servers.loading ~= operation or not win or win:isDestroyed() then return end
         servers.loading = nil
         if err or type(data) ~= 'string' or data == '' then
-            panel.content.servers.status:setText(tr('Could not load otservlist.org') .. ' (' .. tostring(err or 'empty') .. ')')
+            win.content.servers.status:setText(tr('Could not load otservlist.org') .. ' (' .. tostring(err or 'empty') .. ')')
             return
         end
         local rows, pages = parseList(data)
         servers.rows, servers.pages = rows, pages
         if #rows == 0 then
-            panel.content.servers.status:setText(tr('otservlist.org answered, but no servers were found (page changed?).'))
+            win.content.servers.status:setText(tr('otservlist.org answered, but no servers were found (page changed?).'))
         end
         showServers()
     end }
 end
 
+local TITLES = { servers = 'SERVERS', forge = 'SERVER FORGE', accounts = 'ACCOUNT MAKER' }
 setTab = function(name)
     tab = name
-    for key, button in pairs({ play = panel.sidebar.tabPlay, servers = panel.sidebar.tabServers, forge = panel.sidebar.tabForge, accounts = panel.sidebar.tabAccounts }) do
+    for key, button in pairs({ servers = bar.servers, forge = bar.forge, accounts = bar.accounts }) do
         button:setOn(key == name)
     end
-    panel.content.play:setVisible(name == 'play')
-    panel.content.servers:setVisible(name == 'servers')
-    panel.content.forge:setVisible(name == 'forge')
-    panel.content.accounts:setVisible(name == 'accounts')
+    if name == 'play' then win:hide() else
+        win.title:setText(tr(TITLES[name] or ''))
+        win:show() win:raise() win:focus()
+    end
+    win.content.servers:setVisible(name == 'servers')
+    win.content.forge:setVisible(name == 'forge')
+    win.content.accounts:setVisible(name == 'accounts')
     local window = enterGameWindow()
     if window then window:hide() end
     if name == 'play' then pullForm() end
@@ -332,7 +345,7 @@ local function openForge()
 end
 
 -- ------------------------------------------------------------ module
-local function onGameStart() if panel then panel:hide() end end
+local function onGameStart() showStart(false) end
 -- After the game the client shows the character list (launcher stays
 -- hidden) or its login window (placeLogin brings the launcher back).
 local function onGameEnd() end
@@ -340,16 +353,16 @@ local function onGameEnd() end
 function init()
     g_ui.importStyle('launcher')
     local root = g_ui.getRootWidget()
-    panel = g_ui.createWidget('LauncherPanel', root)
-    panel:setId('launcherPanel')
-    -- Above the background picture, below every window.
-    panel:lower()
+    card = g_ui.createWidget('LauncherLogin', root) card:setId('launcherLogin')
+    bar = g_ui.createWidget('LauncherBar', root) bar:setId('launcherBar')
+    win = g_ui.createWidget('LauncherWindow', root) win:setId('launcherWindow') win:hide()
+    -- Above the background picture, below every other window.
+    win:lower() bar:lower() card:lower()
     local background = root:getChildById('background')
     if background then background:lower() end
     center()
     connect(root, { onGeometryChange = function() center() end })
 
-    local card = panel.content.play.card
     fillServerBox()
     card.server.onOptionChange = function(_, _, data)
         if card.filling then return end
@@ -357,7 +370,7 @@ function init()
         local profile = manager and manager.getProfile(tostring(data or ''))
         if profile then selectProfile(profile) end
     end
-    -- Email and password are hidden until "Show" is pressed.
+    -- Account / email and password are hidden until "Show" is pressed.
     local function toggle(edit, button)
         local hidden = not edit:isTextHidden()
         edit:setTextHidden(hidden)
@@ -372,19 +385,14 @@ function init()
     end
     card.email.onKeyPress = enterLogs
     card.password.onKeyPress = enterLogs
-    card.createAccount.onClick = function()
-        local profile = currentProfile()
-        if profile then openUrl(websiteOf(profile)) end
-    end
 
-    local side = panel.sidebar
-    side.footer:setText('')
-    side.tabPlay.onClick = function() setTab('play') end
-    side.tabServers.onClick = function() setTab('servers') end
-    side.tabForge.onClick = function() setTab('forge') end
-    side.tabAccounts.onClick = function() setTab('accounts') end
+    bar.servers.onClick = function() setTab(tab == 'servers' and win:isVisible() and 'play' or 'servers') end
+    bar.forge.onClick = function() setTab(tab == 'forge' and win:isVisible() and 'play' or 'forge') end
+    bar.accounts.onClick = function() setTab(tab == 'accounts' and win:isVisible() and 'play' or 'accounts') end
+    win.close.onClick = function() setTab('play') end
+    win.onEscape = function() setTab('play') end
 
-    local box = panel.content.servers
+    local box = win.content.servers
     for _, sort in ipairs(SORTS) do box.sort:addOption(sort[1], sort[2]) end
     box.sort.onOptionChange = function(_, _, data)
         if data and data ~= servers.sort then servers.sort, servers.page = data, 1 loadServers() end
@@ -394,7 +402,7 @@ function init()
     box.next.onClick = function() if servers.page < (servers.pages or 1) then servers.page = servers.page + 1 loadServers() end end
     box.refresh.onClick = loadServers
 
-    local forge = panel.content.forge
+    local forge = win.content.forge
     forge.open.onClick = openForge
     forge.reload.onClick = function()
         local manager = profiles()
@@ -413,21 +421,22 @@ function init()
     end
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     setTab('play')
-    if g_game.isOnline() then panel:hide() else placeLogin() end
+    if g_game.isOnline() then showStart(false) else placeLogin() end
+    scheduleEvent(function() fitCard() center() end, 50)
     -- An update can start a moment after the start: the launcher steps aside.
     updateWatch = cycleEvent(function()
         local updater = modules.client_nexusupdate
-        if panel and panel:isVisible() and updater and updater.isBusy and updater.isBusy() then placeLogin() end
+        if card and card:isVisible() and updater and updater.isBusy and updater.isBusy() then placeLogin() end
     end, 300)
 end
 
 function terminate()
     if updateWait then removeEvent(updateWait) updateWait = nil end
     if updateWatch then removeEvent(updateWatch) updateWatch = nil end
-    if not panel then return end
+    if not card then return end
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     local EG = entergame()
     if EG and savedPlace then EG.placeUnderLogo = savedPlace end
-    panel:destroy()
-    panel = nil
+    card:destroy() bar:destroy() win:destroy()
+    card, bar, win = nil, nil, nil
 end

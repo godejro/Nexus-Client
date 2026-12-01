@@ -777,13 +777,21 @@ function EnterGame.tryHttpLogin(clientVersion, httpLogin)
         local oldTimeout = HTTP.timeout
         HTTP.timeout = 15
 
-        HTTP.postJSON(url, {
+        -- Account name or email: one field. Without "@" it is an account
+        -- name, sent as accountname too (servers read the one they know).
+        local request = {
             type = "login",
             email = G.account,
             password = G.password,
             token = G.authenticatorToken or "",
             rememberEmail = true
-        }, function(data, err)
+        }
+        if not tostring(G.account or ''):find('@', 1, true) then
+            request.accountname = G.account
+            request.account = G.account
+            request.name = G.account
+        end
+        HTTP.postJSON(url, request, function(data, err)
             HTTP.timeout = oldTimeout
 
             if err then
