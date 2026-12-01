@@ -46,7 +46,7 @@ SafeStartRow < UIWidget
 
 MainWindow
   id: safeStartWindow
-  size: 470 360
+  size: 480 360
   padding: 14
   image-color: alpha
   background-color: #121925f4
@@ -103,11 +103,18 @@ MainWindow
     anchors.bottom: parent.bottom
     anchors.right: close.left
     margin-right: 8
-    width: 150
+    width: 130
     !text: tr('Turn on selected')
   SafeStartButton
     id: previous
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    width: 130
+    width: 120
     !text: tr('Previous version')
+  SafeStartButton
+    id: report
+    anchors.bottom: parent.bottom
+    anchors.left: previous.right
+    margin-left: 6
+    width: 90
+    !text: tr('Error report')

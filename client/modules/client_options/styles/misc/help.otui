@@ -27,3 +27,20 @@ UIWidget
       anchors.left: parent.left
       @onClick: |
         modules.client_locales.createWindow()
+
+  SmallReversedQtPanel
+    id: toolsPanel
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.top: prev.bottom
+    margin-top: 10
+    height: 30
+    QtButton
+      id: errorReport
+      !text: tr('Error report')
+      !tooltip: tr('Saves versions and logs without passwords or chat and copies them to the clipboard (Ctrl+Alt+R).')
+      size: 130 20
+      anchors.left: parent.left
+      anchors.top: parent.top
+      @onClick: |
+        if modules.client_errorreport then modules.client_errorreport.create() end

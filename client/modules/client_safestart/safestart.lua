@@ -85,6 +85,7 @@ function init()
   window.close.onClick = hide
   window.turnOn.onClick = turnOnSelected
   window.previous.onClick = previousVersion
+  window.report.onClick = function() if modules.client_errorreport then modules.client_errorreport.create() end end
   updateButton()
   local s = state()
   if s and s.active and #s.disabled > 0 then

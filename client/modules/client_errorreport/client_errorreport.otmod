@@ -1,0 +1,10 @@
+Module
+  name: client_errorreport
+  description: One-click error report (logs and versions, without passwords or chat)
+  author: CWELBOT
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1121
+  scripts: [ errorreport ]
+  @onLoad: init()
+  @onUnload: terminate()
