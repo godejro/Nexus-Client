@@ -3,6 +3,7 @@ local repository='godejro/Nexus-Client'
 local window,button,operation,timer,session,state,automatic,manifest,release,stage,started
 local active=false
 local startAnimator,stopAnimator
+local listing,hideVersions,updateChannelButton
 local fallbackToFull
 local function request(fn,...)
   local timeout=HTTP.timeout HTTP.timeout=120
@@ -20,6 +21,9 @@ local function newer(a,b)
   for i=1,4 do if x[i]~=y[i] then return x[i]>y[i] end end
   return false
 end
+local PIN_FILE='updater/pinned-version.txt'
+local function setPin(tag) g_resources.writeFileContentsToWorkDir(PIN_FILE,tag or '') end
+local lastStatus
 function isBusy() return active end
 local function enterGame()
   active=false
@@ -85,6 +89,7 @@ local phaseText={checking='Checking for updates...',downloading='Downloading...'
 function applyStatus(data)
   if not window then return end
   local previous=state
+  lastStatus=data
   state=data.phase
   local busy=state=='checking' or state=='downloading' or state=='verifying' or state=='waiting'
   local compact=automatic and state=='checking'
@@ -92,8 +97,10 @@ function applyStatus(data)
   window:setSize({width=440,height=compact and 92 or buttons and 234 or 194})
   for _,id in ipairs({'clientCaption','clientBar','botCaption','botBar'}) do window[id]:setVisible(not compact) end
   window.update:setVisible(buttons) window.close:setVisible(buttons)
+  window.channel:setVisible(buttons and not automatic) window.older:setVisible(buttons and not automatic)
+  if listing then hideVersions() end
   local important=state=='error' or (state=='ready' and tostring(data.message or ''):find('Log out',1,true))
-  window.message:setText(important and (data.message or '') or phaseText[state] or data.message or '')
+  window.message:setText(important and (data.message or '') or data.note or phaseText[state] or data.message or '')
   window.message:setColor(important and '#ff7a6b' or '#9fb4d6')
   local done,total=tonumber(data.done) or 0,tonumber(data.total) or 0
   local part=total>0 and math.min(1,done/total) or 0
@@ -161,6 +168,7 @@ local function install()
   if modules.client_profiles and modules.client_profiles.getSelectedProfileId then profile=modules.client_profiles.getSelectedProfileId() or '' end
   if not profile:match('^[%w_.%-]*$') then profile='' end
   applyStatus({phase='waiting',message='Restarting to install the verified update...'})
+  setPin(release.pin)
   local root=g_resources.getWorkDir()
   local ok=g_platform.spawnProcess(root..stage..'/Nexus Client.exe',{'--nexus-apply-update',root,session,tostring(g_platform.getProcessId()),profile})
   if not ok then fail('Could not start the verified client installer.') return end
@@ -196,6 +204,9 @@ local function readJson(path)
 end
 local function isBotPath(path) return path:sub(1,8)=='CWELBOT/' end
 local function isCoreFile(path) return path=='Nexus Client.exe' or path=='init.lua' end
+-- An earlier version is installed together with this updater module, so the
+-- rolled-back client still knows about channels and the pin.
+local function isUpdaterFile(path) return path:sub(1,27)=='modules/client_nexusupdate/' end
 local function botIsDeveloperCopy() return g_resources.fileExistsInWorkDir('CWELBOT/.git/HEAD') or g_resources.fileExistsInWorkDir('CWELBOT/.git') end
 local function localEntry(path)
   local content=read(path)
@@ -209,7 +220,10 @@ local function selectParts(data)
   local skipBot=botIsDeveloperCopy() or (type(data.botHash)=='string' and installed.bot==data.botHash)
   local files,real,clientReal,botReal={},0,0,0
   for _,entry in ipairs(data.files) do
-    if isCoreFile(entry.path) and (skipClient or entry['local']==true) then
+    local own=release.keepUpdater and isUpdaterFile(entry.path) and localEntry(entry.path)
+    if own then
+      files[#files+1]=own
+    elseif isCoreFile(entry.path) and (skipClient or entry['local']==true) then
       local own=localEntry(entry.path)
       if not own then return nil,'missing '..entry.path end
       files[#files+1]=own
@@ -232,6 +246,7 @@ local function selectParts(data)
   return 'install'
 end
 local function nothingToInstall()
+  if release and release.pin then setPin(release.pin) end
   applyStatus({phase='current',message='Nexus Client is up to date.'})
   if automatic then window:hide() enterGame() else active=false end
 end
@@ -311,25 +326,188 @@ end
 local function download()
   if release.delta then deltaDownload() else fullDownload() end
 end
+-- Update channels.
+--  beta:   every release as soon as it is published.
+--  stable: the newest release that has been public for 24 hours (default).
+-- channels.json in the repository can promote a release to stable at once
+-- ("stable": "vX") or withdraw bad releases from both channels ("blocked").
+-- A version installed from the Versions list is pinned in
+-- updater/pinned-version.txt: the automatic check leaves it alone until the
+-- player checks for updates manually or changes the channel.
+local STABLE_DELAY=24*3600
+local function validTag(tag) return type(tag)=='string' and tag:match('^v?%d+%.%d+%.%d+%.%d+$')~=nil end
+local function plainTag(tag) return tostring(tag or ''):gsub('^v','') end
+local function channel()
+  local chosen=g_settings.getString('updateChannel')
+  if chosen=='beta' or chosen=='stable' then return chosen end
+  -- The bot developer's own installation follows every release.
+  return botIsDeveloperCopy() and 'beta' or 'stable'
+end
+local function pinned()
+  local pin=(read(PIN_FILE) or ''):match('v?%d+%.%d+%.%d+%.%d+')
+  if pin and plainTag(pin)==plainTag(version) then return pin end
+end
+local function epoch(iso)
+  local y,m,d,H,M,S=tostring(iso or ''):match('^(%d+)%-(%d+)%-(%d+)T(%d+):(%d+):(%d+)')
+  if not y then return nil end
+  y,m,d=tonumber(y),tonumber(m),tonumber(d)
+  if m<=2 then y=y-1 end
+  local era=math.floor(y/400) local yoe=y-era*400
+  local doy=math.floor((153*((m+9)%12)+2)/5)+d-1
+  local days=era*146097+yoe*365+math.floor(yoe/4)-math.floor(yoe/100)+doy-719468
+  return days*86400+tonumber(H)*3600+tonumber(M)*60+tonumber(S)
+end
+-- Exported for tests.
+testEpoch=epoch
+local function installable(data)
+  if type(data)~='table' or data.draft or not validTag(data.tag_name) then return false end
+  local zip,meta
+  for _,asset in ipairs(type(data.assets)=='table' and data.assets or {}) do
+    if asset.name=='nexus-update.zip' then zip=asset elseif asset.name=='update.json' then meta=asset end
+  end
+  return zip~=nil and meta~=nil
+end
+local function usableReleases(list,config)
+  local blocked={}
+  if type(config)=='table' and type(config.blocked)=='table' then for _,tag in ipairs(config.blocked) do blocked[plainTag(tag)]=true end end
+  local usable={}
+  for _,data in ipairs(type(list)=='table' and list or {}) do
+    if installable(data) and not blocked[plainTag(data.tag_name)] then usable[#usable+1]=data end
+  end
+  table.sort(usable,function(a,b) return newer(a.tag_name,b.tag_name) end)
+  return usable
+end
+local function pickRelease(list,config,which,now)
+  local usable=usableReleases(list,config)
+  if #usable==0 then return nil end
+  if which=='beta' then return usable[1] end
+  local promoted=type(config)=='table' and validTag(config.stable) and plainTag(config.stable) or nil
+  now=now or os.time()
+  for _,data in ipairs(usable) do
+    local published=epoch(data.published_at)
+    if plainTag(data.tag_name)==promoted or (published and now-published>=STABLE_DELAY) then return data end
+  end
+  return usable[#usable]
+end
+testPickRelease=pickRelease
+local function handleRelease(data,force)
+  if not force and not newer(data.tag_name,version) then
+    applyStatus({phase='current',message='Nexus Client is up to date.',note=string.format('Up to date: %s (%s)',version,channel()=='beta' and 'Beta' or 'Stable')})
+    if automatic then window:hide() enterGame() else active=false end
+    return
+  end
+  local assets={} for _,asset in ipairs(data.assets or {}) do assets[asset.name]=asset end
+  local zip,meta=assets['nexus-update.zip'],assets['update.json']
+  if not zip or not meta or not releaseUrl(zip.browser_download_url) or not releaseUrl(meta.browser_download_url) or type(zip.size)~='number' or zip.size<=0 or zip.size>536870912 then fail('Release package is incomplete.') return end
+  release={version=data.tag_name,url=zip.browser_download_url,manifest=meta.browser_download_url,size=zip.size}
+  local deltaZip,deltaMeta=assets['nexus-delta.zip'],assets['delta.json']
+  if not force and deltaZip and deltaMeta and releaseUrl(deltaZip.browser_download_url) and releaseUrl(deltaMeta.browser_download_url) and type(deltaZip.size)=='number' and deltaZip.size>0 and deltaZip.size<zip.size then
+    release.delta={url=deltaZip.browser_download_url,manifest=deltaMeta.browser_download_url,size=deltaZip.size}
+  end
+  if force then
+    release.keepUpdater=true release.pin=data.tag_name
+    download()
+  elseif automatic then download()
+  else applyStatus({phase='available',message='A new update is available.',note='New version: '..data.tag_name,version=release.version}) end
+end
+local function fetchChannels(callback)
+  operation=request(HTTP.getJSON,'https://raw.githubusercontent.com/'..repository..'/main/channels.json',function(data,err)
+    callback(not err and type(data)=='table' and data or {})
+  end)
+end
+local function fetchReleases(count,callback)
+  operation=request(HTTP.getJSON,'https://api.github.com/repos/'..repository..'/releases?per_page='..count,function(data,err)
+    if err then callback(nil,'Cannot check updates: '..tostring(err)) return end
+    if type(data)~='table' then callback(nil,'Invalid release response.') return end
+    callback(data)
+  end)
+end
 function check(auto)
   if not window or active then return end
   automatic=auto==true active=automatic
   session=tostring(g_platform.getProcessId())..'-'..tostring(g_clock.millis())
   if automatic and modules.client_entergame and modules.client_entergame.EnterGame then modules.client_entergame.EnterGame.hide() end
+  local pin=pinned()
+  if automatic and pin then
+    -- The player chose this version; do not replace it automatically.
+    applyStatus({phase='current',message='Pinned version.',note='Pinned version '..pin..' (check for updates to return)'})
+    window:hide() enterGame()
+    return
+  end
+  if not automatic then setPin(nil) end
   applyStatus({phase='checking',message='Checking for updates...'}) show()
-  operation=request(HTTP.getJSON,'https://api.github.com/repos/'..repository..'/releases/latest',function(data,err)
-    if err then fail('Cannot check updates: '..tostring(err)) return end
-    if type(data)~='table' or type(data.tag_name)~='string' or not data.tag_name:match('^v?%d+%.%d+%.%d+%.%d+$') then fail('Invalid release response.') return end
-    if not newer(data.tag_name,version) then applyStatus({phase='current',message='Nexus Client is up to date.'}) if automatic then window:hide() enterGame() end return end
-    local assets={} for _,asset in ipairs(data.assets or {}) do assets[asset.name]=asset end
-    local zip,meta=assets['nexus-update.zip'],assets['update.json']
-    if not zip or not meta or not releaseUrl(zip.browser_download_url) or not releaseUrl(meta.browser_download_url) or type(zip.size)~='number' or zip.size<=0 or zip.size>536870912 then fail('Release package is incomplete.') return end
-    release={version=data.tag_name,url=zip.browser_download_url,manifest=meta.browser_download_url,size=zip.size}
-    local deltaZip,deltaMeta=assets['nexus-delta.zip'],assets['delta.json']
-    if deltaZip and deltaMeta and releaseUrl(deltaZip.browser_download_url) and releaseUrl(deltaMeta.browser_download_url) and type(deltaZip.size)=='number' and deltaZip.size>0 and deltaZip.size<zip.size then
-      release.delta={url=deltaZip.browser_download_url,manifest=deltaMeta.browser_download_url,size=deltaZip.size}
+  fetchChannels(function(config)
+    if not window then return end
+    fetchReleases(30,function(list,err)
+      if not window then return end
+      if err then fail(err) return end
+      local data=pickRelease(list,config,channel())
+      if not data then fail('Invalid release response.') return end
+      handleRelease(data,false)
+    end)
+  end)
+end
+updateChannelButton=function()
+  if not window then return end
+  local beta=channel()=='beta'
+  window.channel:setText(beta and 'Beta' or 'Stable')
+  window.channel:setColor(beta and '#ffcf6b' or '#dfe8f3')
+end
+local function toggleChannel()
+  if active or listing then return end
+  g_settings.set('updateChannel',channel()=='beta' and 'stable' or 'beta')
+  g_settings.save()
+  updateChannelButton()
+  check(false)
+end
+hideVersions=function()
+  listing=false
+  if not window then return end
+  window.versions:setVisible(false) window.versionsScroll:setVisible(false)
+  for _,id in ipairs({'clientCaption','clientBar','botCaption','botBar'}) do window[id]:setVisible(true) end
+  window.older:setText('Versions')
+  window:setHeight(234)
+end
+local function showVersions(list)
+  if not window then return end
+  window.versions:destroyChildren()
+  local usable=usableReleases(list,nil)
+  for i=1,math.min(#usable,15) do
+    local data=usable[i]
+    local row=g_ui.createWidget('UpdaterVersionRow',window.versions)
+    local current=plainTag(data.tag_name)==plainTag(version)
+    row.name:setText(data.tag_name..(current and '  (installed)' or ''))
+    row.name:setColor(current and '#7fd18b' or '#ffffff')
+    local y,m,d,H,M=tostring(data.published_at or ''):match('^(%d+)%-(%d+)%-(%d+)T(%d+):(%d+)')
+    row.info:setText(y and string.format('%s-%s-%s %s:%s UTC',y,m,d,H,M) or '')
+    row.install:setEnabled(not current)
+    row.install.onClick=function()
+      if active then return end
+      hideVersions()
+      automatic=false
+      session=tostring(g_platform.getProcessId())..'-'..tostring(g_clock.millis())
+      handleRelease(data,true)
     end
-    if automatic then download() else applyStatus({phase='available',message='A new update is available.',version=release.version}) end
+  end
+  if #usable==0 then fail('No earlier versions found.') return end
+  listing=true
+  for _,id in ipairs({'clientCaption','clientBar','botCaption','botBar'}) do window[id]:setVisible(false) end
+  window.versions:setVisible(true) window.versionsScroll:setVisible(true)
+  window.older:setText('Back')
+  window:setHeight(320)
+  window.message:setText('Choose a version to install (rollback)')
+  window.message:setColor('#9fb4d6')
+end
+local function toggleVersions()
+  if active then return end
+  if listing then hideVersions() applyStatus(lastStatus or {phase='current'}) return end
+  window.older:setEnabled(false)
+  window.message:setText('Loading versions...')
+  fetchReleases(20,function(list,err)
+    if not window then return end
+    window.older:setEnabled(true)
+    if err then fail(err) return end
+    showVersions(list)
   end)
 end
 function init()
@@ -343,7 +521,10 @@ function init()
   window=g_ui.displayUI('nexusupdate') window:hide()
   window.close.onClick=function() if active then return end window:hide() enterGame() end
   window.onEscape=window.close.onClick
-  window.update.onClick=function() if state=='available' then download() elseif state=='ready' then install() else check(false) end end
+  window.update.onClick=function() if listing then hideVersions() end if state=='available' then download() elseif state=='ready' then install() else check(false) end end
+  window.channel.onClick=toggleChannel
+  window.older.onClick=toggleVersions
+  updateChannelButton()
   if modules.client_topmenu then button=modules.client_topmenu.addLeftButton('nexusUpdates','Nexus updates','/images/topbuttons/options',show,false) end
   if not g_app.getCompactName():find('audit',1,true) then
     active=true

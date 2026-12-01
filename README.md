@@ -36,6 +36,15 @@ Nexus updater scripts are provided under the MIT license in LICENSE.
 GitHub API: https://docs.github.com/en/rest/releases/releases#get-the-latest-release
 Actions permissions: https://docs.github.com/en/actions/tutorials/authenticate-with-github_token
 
+## Kanały aktualizacji (Stable / Beta) i poprzednie wersje
+
+- **Beta** dostaje każde wydanie od razu. **Stable** (domyślnie) dostaje najnowsze wydanie, które jest publiczne od co najmniej 24 godzin. Kanał zmienia się przyciskiem w lewym dolnym rogu okna aktualizacji. Instalacja, w której `CWELBOT` jest klonem git (kopia autora bota), domyślnie jest na Beta.
+- `channels.json` w głównym folderze repozytorium:
+  - `"stable": "v2026.12.01.6"` od razu przenosi to wydanie do Stable (bez czekania 24 h),
+  - `"blocked": ["v2026.12.01.7"]` wycofuje złe wydanie z obu kanałów.
+  Zmiana tego pliku nie tworzy nowego wydania.
+- **Versions** w oknie aktualizacji pokazuje 15 ostatnich wydań. „Install” instaluje wybraną wersję (pełna paczka, sprawdzana SHA256, aktualizator zostaje bieżący). Wybrana wersja jest przypięta: automatyczne sprawdzanie jej nie podmienia, dopóki nie klikniesz „Check for updates” albo nie zmienisz kanału.
+
 ## Season IglaOTS (od v2026.11.3.1)
 
 Zaktualizuj klienta, pobierz z tego samego wydania `nexus-studio-sync.zip` i postepuj wedlug dolaczonego `SEASON - instrukcja.txt`. Studio importuje profil i zasoby z kompletnego oficjalnego klienta Season. Profil Season to `login.iglaots.net`; Low Rate to `loginlowrate.iglaots.net`. Paczka programu nie zawiera zasobow serwera.

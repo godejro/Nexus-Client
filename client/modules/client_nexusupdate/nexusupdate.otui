@@ -51,6 +51,38 @@ UpdaterButton < UIButton
   $pressed:
     background-color: #142d4a
 
+UpdaterVersionRow < UIWidget
+  height: 24
+  background-color: #141b25
+  border-width: 1
+  border-color: #223042
+  margin-bottom: 3
+  $hover:
+    border-color: #3a6c99
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 8
+    width: 150
+    color: #ffffff
+    phantom: true
+  Label
+    id: info
+    anchors.left: name.right
+    anchors.right: install.left
+    anchors.verticalCenter: parent.verticalCenter
+    color: #8fa3ba
+    phantom: true
+  UpdaterButton
+    id: install
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 3
+    height: 18
+    width: 70
+    text: Install
+
 MainWindow
   id: nexusUpdateWindow
   size: 440 172
@@ -119,5 +151,43 @@ MainWindow
     anchors.bottom: parent.bottom
     anchors.right: close.left
     margin-right: 8
-    width: 150
+    width: 140
     text: Check for updates
+  UpdaterButton
+    id: channel
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    width: 64
+    !tooltip: tr('Stable: tested versions for everyone. Beta: new versions first (may have bugs).')
+  UpdaterButton
+    id: older
+    anchors.bottom: parent.bottom
+    anchors.left: channel.right
+    margin-left: 6
+    width: 70
+    text: Versions
+    !tooltip: tr('Install an earlier version (rollback).')
+  ScrollablePanel
+    id: versions
+    anchors.top: message.bottom
+    anchors.left: parent.left
+    anchors.right: versionsScroll.left
+    anchors.bottom: close.top
+    margin-top: 8
+    margin-bottom: 8
+    margin-left: 6
+    margin-right: 4
+    layout: verticalBox
+    vertical-scrollbar: versionsScroll
+    visible: false
+  VerticalScrollBar
+    id: versionsScroll
+    anchors.top: message.bottom
+    anchors.bottom: close.top
+    margin-top: 8
+    margin-bottom: 8
+    anchors.right: parent.right
+    margin-right: 6
+    step: 27
+    pixels-scroll: true
+    visible: false
