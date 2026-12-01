@@ -257,9 +257,16 @@ function LootAnalyser:updateWindow(updateScroll, ignoreVisible)
 				widget = g_ui.createWidget('LootItem', contentsPanel.lootedItems)
 				widget:setId(itemId)
 				widget:setItemId(itemId)
+				-- Right-click: own price, market or NPC value (HuntExtras.lua).
+				widget.onMouseRelease = function(self, mousePosition, mouseButton)
+					if mouseButton ~= MouseRightButton or not ItemPrices then return false end
+					local data = LootAnalyser.lootedItems[itemId]
+					ItemPrices.menu(itemId, data and data.name)
+					return true
+				end
 			end
 			widget:setItemCount(info.count)
-			widget:setTooltip(string.format("%s (Count: %s, Value: %dgp, Sum: %dgp)", string.capitalize(info.name), formatLargeNumber(info.count), info.basePrice, info.basePrice * info.count))
+			widget:setTooltip(string.format("%s (Count: %s, Value: %dgp, Sum: %dgp)\n%s", string.capitalize(info.name), formatLargeNumber(info.count), info.basePrice, info.basePrice * info.count, tr('Right-click to set the price')))
 			numOfItems = numOfItems + 1
 			if numOfItems == 4 then
 				numOfItems = 0

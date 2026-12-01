@@ -210,11 +210,12 @@ function init()
   BossCooldown:create()
   BossCooldown:updateWindow()
 
+  HuntFallback.init()
   connect(g_game, {
     onGameStart = onlineAnalyser,
     onGameEnd = offlineAnalyser,
-    onSupplyTracker = onSupplyTracker,
-    onLootStats = onLootStats,
+    onSupplyTracker = onNativeSupplyTracker,
+    onLootStats = onNativeLootStats,
     onImpactTracker = onImpactTracker,
     onKillTracker = onKillTracker,
     onPartyAnalyzer = onPartyAnalyzer,
@@ -261,11 +262,12 @@ function terminate()
   end
   configPopupWindow = {}
 
+  HuntFallback.terminate()
   disconnect(g_game, {
     onGameStart = onlineAnalyser,
     onGameEnd = offlineAnalyser,
-    onSupplyTracker = onSupplyTracker,
-    onLootStats = onLootStats,
+    onSupplyTracker = onNativeSupplyTracker,
+    onLootStats = onNativeLootStats,
     onImpactTracker = onImpactTracker,
     onKillTracker = onKillTracker,
     onPartyAnalyzer = onPartyAnalyzer,
@@ -339,6 +341,7 @@ end
 
 function onlineAnalyser()
   local benchmark = g_clock.millis()
+  HuntFallback.reset()
   startNewSession(true)
 
   loadGainAndWastConfigJson()
@@ -479,6 +482,17 @@ end
 function onUpdateExperience(rawExp, exp)
 end
 
+-- Tracker packets from the server; the text fallback stops once they come.
+function onNativeLootStats(item, name)
+  HuntFallback.markNativeLoot()
+  onLootStats(item, name)
+end
+
+function onNativeSupplyTracker(itemId)
+  HuntFallback.markNativeSupply()
+  onSupplyTracker(itemId)
+end
+
 function onLootStats(item, name)
   HuntingAnalyser:addLootedItems(item, name)
   LootAnalyser:addLootedItems(item, name)
@@ -502,6 +516,7 @@ function onImpactTracker(analyzerType, amount, effect, target, typedAmount, type
 end
 
 function onKillTracker(monsterName, monsterOutfit, dropItems)
+  HuntFallback.nativeKill = true
   HuntingAnalyser:addMonsterKilled(monsterName)
   DropTrackerAnalyser:checkMonsterKilled(monsterName, monsterOutfit, dropItems)
 end
