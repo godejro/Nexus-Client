@@ -369,13 +369,13 @@ ForgeWindow < UIWidget
         border-width: 1
         border-color: #223042
         padding: 8
-        layout:
-          type: verticalBox
-          fit-children: true
         Label
           id: text
-          text-wrap: true
-          text-auto-resize: true
+          anchors.top: parent.top
+          anchors.left: parent.left
+          anchors.right: parent.right
+          height: 20
+          text-align: topLeft
           color: #c9d6e6
           !text: tr('Brak raportu.')
 

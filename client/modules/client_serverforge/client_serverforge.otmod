@@ -3,7 +3,7 @@ Module
   description: Server Forge: adds a server from the folder of its own client
   author: Claude
   sandboxed: true
-  autoload: true
+  autoload: false
   autoload-priority: 1110
   dependencies:
     - client_profiles

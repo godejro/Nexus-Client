@@ -76,8 +76,20 @@ local function reportText(detection, extra)
             section('Uwagi walidacji', detection.installation.validation and detection.installation.validation.warnings)
         end
     end
+    -- Long lines are cut into pieces (no automatic wrapping: it can loop
+    -- the layout of a scrolling panel).
+    local out = {}
+    for _, line in ipairs(lines) do
+        line = tostring(line)
+        while #line > 130 do
+            out[#out + 1] = line:sub(1, 130)
+            line = '    ' .. line:sub(131)
+        end
+        out[#out + 1] = line
+    end
     local label = win.pages.report.textPanel.text
-    label:setText(table.concat(lines, '\n'))
+    label:setText(table.concat(out, '\n'))
+    label:setHeight(#out * 14 + 6)
 end
 
 local function showDetection(detection)

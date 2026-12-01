@@ -740,6 +740,8 @@ function init()
     -- Server Forge: its own window (adds servers from their clients); the
     -- old profile list is used only if that module is missing.
     bar.forge.onClick = function()
+        -- Loaded on first use only (never during the client start).
+        if g_forge and not modules.client_serverforge then pcall(g_modules.ensureModuleLoaded, 'client_serverforge') end
         local forgeModule = modules.client_serverforge
         if forgeModule and forgeModule.toggle and g_forge then
             if win:isVisible() then setTab('play') end
