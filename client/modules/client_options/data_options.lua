@@ -354,23 +354,24 @@ return {
     walkTeleportDelay                 = {
         value = 50,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('walkTeleportDelay'):setText(string.format(
-                'Walk delay after teleport: %sms',
-                value))
+            -- The slider is no longer on the Controls page; the value still applies.
+            local widget = panels.generalPanel and panels.generalPanel:recursiveGetChildById('walkTeleportDelay')
+            if widget then widget:setText(string.format('Walk delay after teleport: %sms', value)) end
         end
     },
     walkStairsDelay                   = {
         value = 50,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('walkStairsDelay'):setText(string.format(
-                'Walk delay after floor change: %sms',
-                value))
+            -- The slider is no longer on the Controls page; the value still applies.
+            local widget = panels.generalPanel and panels.generalPanel:recursiveGetChildById('walkStairsDelay')
+            if widget then widget:setText(string.format('Walk delay after floor change: %sms', value)) end
         end
     },
     hotkeyDelay                       = {
         value = 70,
         action = function(value, options, controller, panels, extraWidgets)
-            panels.generalPanel:recursiveGetChildById('hotkeyDelay'):setText(string.format('Hotkey delay: %sms', value))
+            local widget = panels.generalPanel and panels.generalPanel:recursiveGetChildById('hotkeyDelay')
+            if widget then widget:setText(string.format('Hotkey delay: %sms', value)) end
         end
     },
     crosshair                         = {

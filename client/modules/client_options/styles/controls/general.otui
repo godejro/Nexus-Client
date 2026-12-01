@@ -152,131 +152,26 @@ UIWidget
         !text: tr('Press CTRL to Drag Complete Stacks')
         !tooltip: tr('Ticked: dragging a stack asks for the amount, Ctrl+drag moves the whole stack.\nUnticked: dragging moves the whole stack, Ctrl+drag asks for the amount.')
 
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 17
-      height: 22
-
-      OptionCheckBox
-        id: autoChaseOverride
-        !text: tr('Allow auto chase override')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBoxMarked
-        id: returnDisablesChat
-        !text: tr('Enter to disable chat')
-        !tooltip: tr('Enables disabling chat and enabling WASD when pressed Enter.')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBox
-        id: openMaximized
-        !text: tr('Open containers maximized')
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionCheckBox
-        id: displayText
-        !text: tr('Display text messages')
-
-    SmallReversedQtPanel
-      id: hotkeyDelay_label
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
-        id: hotkeyDelay
-        !text: tr('Hotkey delay: 30ms')
-        anchors.fill: parent
-        &minimumScrollValue: 30
-        &maximumScrollValue: 250
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('hotkeyDelay')
-          self:setText(tr('Hotkey delay: %dms', value))
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
-        id: walkTeleportDelay
-        !text: tr('Walk delay after teleport: 200ms')
-        anchors.fill: parent
-        &minimumScrollValue: 50
-        &maximumScrollValue: 500
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('walkTeleportDelay')
-          self:setText(tr('Walk delay after teleport: %dms', value))
-
-    SmallReversedQtPanel
-      anchors.left: parent.left
-      anchors.right: parent.right
-      anchors.top: prev.bottom
-      margin-top: 7
-      height: 22
-
-      OptionScaleScroll
-        id: walkStairsDelay
-        !text: tr('Walk delay after floor change: 200ms')
-        anchors.fill: parent
-        &minimumScrollValue: 50
-        &maximumScrollValue: 500
-        &scrollSize: 21
-        @onSetup: |
-          local value = modules.client_options.getOption('walkStairsDelay')
-          self:setText(tr('Walk delay after floor change: %dms', value))
-
     QtButton
       id: hotkeysButton
       !text: tr('Hotkeys Manager')
       @onClick: modules.game_hotkeys.show()
-      anchors.top: prev.bottom
+      anchors.top: stacksGroup.bottom
       anchors.left: parent.left
-      margin-top: 12
-      size: 120 20
+      margin-top: 10
+      size: 160 26
+      color: #ffffff
+      $hover:
+        color: #ffffff
+      $pressed:
+        color: #ffffff
 
   VerticalScrollBar
     id: generalScrollBar
     anchors.top: parent.top
-    anchors.bottom: resetControls.top
+    anchors.bottom: parent.bottom
     anchors.right: parent.right
-    margin-bottom: 6
     step: 14
     pixels-scroll: true
     $!mobile:
       visible: false
-
-  QtButton
-    id: resetControls
-    !text: tr('Reset')
-    !tooltip: tr('Restore the default settings of this page.')
-    size: 48 20
-    anchors.right: parent.right
-    anchors.bottom: parent.bottom
-    @onClick: modules.client_options.resetControls()
