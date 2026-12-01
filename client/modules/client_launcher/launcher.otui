@@ -287,7 +287,7 @@ LauncherBarButton < LauncherButton
   size: 120 30
 
 LauncherBar < UIWidget
-  size: 510 42
+  size: 384 42
   background-color: #0e131acc
   border-width: 1
   border-color: #2b3a4d
@@ -305,14 +305,8 @@ LauncherBar < UIWidget
     margin-left: 6
     !text: tr('Server Forge')
   LauncherBarButton
-    id: accounts
-    anchors.left: forge.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-left: 6
-    !text: tr('Account Maker')
-  LauncherBarButton
     id: settings
-    anchors.left: accounts.right
+    anchors.left: forge.right
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
     !text: tr('Client Settings')
@@ -510,7 +504,13 @@ LauncherWindow < UIWidget
         anchors.left: parent.left
         font: verdana-11px-rounded
         color: #ffffff
-        !text: tr('ACCOUNTS')
+        !text: tr('YOUR SERVERS')
+      LauncherButton
+        id: browse
+        anchors.top: parent.top
+        anchors.right: parent.right
+        size: 120 24
+        !text: tr('Browse servers')
       Label
         id: about
         anchors.top: title.bottom
@@ -520,7 +520,7 @@ LauncherWindow < UIWidget
         height: 32
         text-wrap: true
         color: #b9c4d2
-        !text: tr('Accounts are created on the server\'s website. "Create account" opens it here; then log in with the new account.')
+        !text: tr('Your servers. "Create account" opens the server\'s website in your web browser. "Browse servers" opens otservlist.org.')
       ScrollablePanel
         id: list
         anchors.top: about.bottom
@@ -564,17 +564,16 @@ LauncherWindow < UIWidget
         anchors.right: parent.right
         size: 70 26
         !text: tr('Home')
-      LauncherButton
-        id: list
+      LauncherCombo
+        id: site
         anchors.top: parent.top
         anchors.right: home.left
         margin-right: 4
-        size: 70 26
-        !text: tr('List')
+        size: 190 26
       LauncherButton
         id: go
         anchors.top: parent.top
-        anchors.right: list.left
+        anchors.right: site.left
         margin-right: 4
         size: 40 26
         !text: tr('Go')
@@ -696,7 +695,7 @@ LauncherCharRow < UIWidget
     phantom: true
 
 LauncherChars < UIWidget
-  size: 600 440
+  size: 620 440
   background-color: #121925f0
   border-width: 1
   border-color: #2b3a4d
@@ -721,32 +720,32 @@ LauncherChars < UIWidget
     id: play
     anchors.bottom: parent.bottom
     anchors.right: parent.right
-    size: 120 32
+    size: 110 32
     !text: tr('Play')
   LauncherButton
     id: back
     anchors.bottom: parent.bottom
     anchors.right: play.left
     margin-right: 8
-    size: 90 32
+    size: 80 32
     !text: tr('Back')
   LauncherButton
     id: reconnect
     anchors.bottom: parent.bottom
     anchors.left: parent.left
-    size: 150 32
+    size: 140 32
   LauncherButton
     id: showOutfits
     anchors.bottom: parent.bottom
     anchors.left: reconnect.right
     margin-left: 8
-    size: 110 32
+    size: 104 32
   LauncherButton
     id: setMain
     anchors.bottom: parent.bottom
     anchors.left: showOutfits.right
     margin-left: 8
-    size: 100 32
+    size: 96 32
     !text: tr('Set as main')
   LauncherScrollBar
     id: listScroll

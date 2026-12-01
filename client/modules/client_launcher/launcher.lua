@@ -6,7 +6,7 @@
 --     account on the server's website), Client Settings (client options).
 --   Character list and the "connecting / loading" boxes in the same style.
 local card, bar, win, chars
-local hideWeb
+local hideWeb, showWeb
 local tab
 local servers = { page = 1, sort = 'server_points-desc', rows = {}, loading = nil }
 local savedPlace
@@ -237,7 +237,7 @@ local function fillAccounts()
     clearList(list)
     local manager = profiles()
     for _, profile in ipairs(manager and manager.getSortedProfiles() or {}) do
-        profileRow(list, profile, tr('Create account'), function() showWeb(websiteOf(profile), 'accounts') end, false).action:setWidth(110)
+        profileRow(list, profile, tr('Create account'), function() showWeb(websiteOf(profile), 'servers', 'https://otservlist.org/') end, false).action:setWidth(110)
     end
 end
 
@@ -359,6 +359,7 @@ local function webTick()
     g_browser.setBounds(x, y, w, h)
     if not box.address:isFocused() then
         local url = g_browser.getUrl()
+        if url ~= '' then web.lastUrl = url end
         if url ~= '' and url ~= box.address:getText() then box.address:setText(url) end
     end
     box.back:setEnabled(g_browser.canGoBack())
@@ -381,7 +382,7 @@ hideWeb = function(close)
     if win and not win:isDestroyed() then win.content.web:hide() end
 end
 
-local function showWeb(url, from, home)
+showWeb = function(url, from, home)
     if not browserReady() then openUrl(url) return end
     web.from, web.home = from, home or url
     local box = win.content.web
@@ -389,7 +390,6 @@ local function showWeb(url, from, home)
     win.content.accounts:hide()
     win.content.forge:hide()
     box:show()
-    box.list:setVisible(from == 'accounts')
     box.address:setText(url)
     box.status:setText(tr('Loading...'))
     -- The view gets its place in the next frames.
@@ -402,10 +402,24 @@ local function showWeb(url, from, home)
     web.event = cycleEvent(webTick, 200)
 end
 
-local TITLES = { servers = 'SERVERS', forge = 'SERVER FORGE', accounts = 'ACCOUNT MAKER' }
+-- Sites in the Servers browser: otservlist.org and your servers' websites
+-- (there you create accounts).
+local function fillSites()
+    local combo = win.content.web.site
+    combo.filling = true
+    combo:clearOptions()
+    combo:addOption(tr('Find servers (otservlist.org)'), 'https://otservlist.org/')
+    local manager = profiles()
+    for _, profile in ipairs(manager and manager.getSortedProfiles() or {}) do
+        combo:addOption(tr('Create account') .. ': ' .. (profile.name or profile.id), websiteOf(profile))
+    end
+    combo.filling = false
+end
+
+local TITLES = { servers = 'SERVERS', forge = 'SERVER FORGE' }
 setTab = function(name)
     tab = name
-    for key, button in pairs({ servers = bar.servers, forge = bar.forge, accounts = bar.accounts }) do
+    for key, button in pairs({ servers = bar.servers, forge = bar.forge }) do
         button:setOn(key == name)
     end
     if name == 'play' then win:hide() else
@@ -413,19 +427,21 @@ setTab = function(name)
         win:show() win:raise() win:focus()
     end
     hideWeb(false)
-    win.content.servers:setVisible(name == 'servers')
+    -- Servers: the built-in browser (otservlist.org + your servers'
+    -- websites); without it the list of your servers.
+    win.content.servers:hide()
     win.content.forge:setVisible(name == 'forge')
-    win.content.accounts:setVisible(name == 'accounts')
+    win.content.accounts:setVisible(name == 'servers' and not browserReady())
     local window = enterGameWindow()
     if window then window:hide() end
     if name == 'play' then pullForm() end
     if name == 'servers' and browserReady() then
-        showWeb('https://otservlist.org/', 'servers')
-    elseif name == 'servers' and #servers.rows == 0 and not servers.loading then
-        loadServers()
+        fillSites()
+        showWeb(web.lastUrl or 'https://otservlist.org/', 'servers', 'https://otservlist.org/')
+    elseif name == 'servers' then
+        fillAccounts()
     end
     if name == 'forge' then fillForge() end
-    if name == 'accounts' then fillAccounts() end
 end
 
 local function openForge()
@@ -718,7 +734,6 @@ function init()
 
     bar.servers.onClick = function() setTab(tab == 'servers' and win:isVisible() and 'play' or 'servers') end
     bar.forge.onClick = function() setTab(tab == 'forge' and win:isVisible() and 'play' or 'forge') end
-    bar.accounts.onClick = function() setTab(tab == 'accounts' and win:isVisible() and 'play' or 'accounts') end
     bar.settings.onClick = function()
         local options = modules.client_options
         if not options then return end
@@ -802,7 +817,11 @@ function init()
         if keyCode == KeyEnter or keyCode == KeyReturn then go() return true end
         return false
     end
-    webBox.list.onClick = function() setTab(web.from or 'accounts') end
+    webBox.site.onOptionChange = function(_, _, data)
+        if webBox.site.filling or not data or data == '' then return end
+        g_browser.navigate(data)
+    end
+    win.content.accounts.browse.onClick = function() openUrl('https://otservlist.org/') end
 
     local forge = win.content.forge
     forge.open.onClick = openForge
