@@ -510,6 +510,12 @@ local function toggleVersions()
     showVersions(list)
   end)
 end
+-- Used by the safe start window.
+function openVersions()
+  if not window or active then return end
+  show()
+  if not listing then toggleVersions() end
+end
 function init()
   local saved=read('updater/installed-version.txt') if saved and newer(saved,version) then version=saved:match('v?%d+%.%d+%.%d+%.%d+') end
   -- The native installer finished the update prepared last time: remember its parts.

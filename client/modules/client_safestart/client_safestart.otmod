@@ -1,0 +1,10 @@
+Module
+  name: client_safestart
+  description: Shows the modules a safe start turned off and turns them on again
+  author: CWELBOT
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1120
+  scripts: [ safestart ]
+  @onLoad: init()
+  @onUnload: terminate()
