@@ -337,12 +337,9 @@ end
 -- Account Maker windows. Without it the client's own list / the system
 -- browser are used.
 local web = { from = nil, home = nil, event = nil }
-local browserState
+-- Asked every time (the exe caches the answer); only when Servers opens.
 local function browserReady()
-    if browserState == nil then
-        browserState = g_browser ~= nil and g_browser.isAvailable ~= nil and g_browser.isAvailable() or false
-    end
-    return browserState
+    return g_browser ~= nil and g_browser.isAvailable ~= nil and g_browser.isAvailable() == true
 end
 
 local function viewRect()
@@ -740,13 +737,21 @@ function init()
     -- Server Forge: its own window (adds servers from their clients); the
     -- old profile list is used only if that module is missing.
     bar.forge.onClick = function()
-        -- Loaded on first use only (never during the client start).
-        if g_forge and not modules.client_serverforge then pcall(g_modules.ensureModuleLoaded, 'client_serverforge') end
-        local forgeModule = modules.client_serverforge
-        if forgeModule and forgeModule.toggle and g_forge then
+        if g_forge then
+            -- Loaded on first use only (never during the client start); the
+            -- module table appears a moment after loading.
             if win:isVisible() then setTab('play') end
-            forgeModule.toggle()
-            bar.forge:setOn(forgeModule.isVisible and forgeModule.isVisible())
+            local function open(tries)
+                local forgeModule = modules.client_serverforge
+                if forgeModule and forgeModule.toggle then
+                    forgeModule.toggle()
+                    bar.forge:setOn(forgeModule.isVisible and forgeModule.isVisible() or false)
+                elseif tries > 0 then
+                    pcall(g_modules.ensureModuleLoaded, 'client_serverforge')
+                    scheduleEvent(function() open(tries - 1) end, 50)
+                end
+            end
+            open(10)
         else
             setTab(tab == 'forge' and win:isVisible() and 'play' or 'forge')
         end
