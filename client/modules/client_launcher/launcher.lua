@@ -68,10 +68,12 @@ end
 
 -- ------------------------------------------------------------ layout
 -- The login window ends right below its Login button.
+-- Only measured while shown (hidden widgets keep old positions) and only
+-- trusted when the result is a sane height.
 local function fitCard()
-    if not card or card:isDestroyed() then return end
+    if not card or card:isDestroyed() or not card:isVisible() then return end
     local need = card.login:getY() + card.login:getHeight() - card:getY() + card:getPaddingBottom()
-    if need > 120 and math.abs(need - card:getHeight()) > 1 then card:setHeight(need) end
+    if need >= 260 and need <= 420 and math.abs(need - card:getHeight()) > 1 then card:setHeight(need) end
 end
 
 local function center()
@@ -96,7 +98,10 @@ local function showStart(visible)
     card:setVisible(visible)
     bar:setVisible(visible)
     if not visible then win:hide() end
-    if visible then center() fitCard() center() end
+    if visible then
+        center()
+        scheduleEvent(function() fitCard() center() end, 120)
+    end
 end
 
 -- The client's own login window stays hidden: the launcher's Play form
@@ -272,7 +277,7 @@ local function showServers()
             shown = shown + 1
             local row = g_ui.createWidget('LauncherRow', list)
             row.name:setText(server.name ~= '' and server.name or server.host)
-            row.host:setText(server.host .. '  ·  ' .. server.country .. '  ·  ' .. server.type)
+            row.host:setText(server.host .. '  |  ' .. server.country .. '  |  ' .. server.type)
             row.version:setText(server.version)
             row.rate:setText(server.rate)
             row.online:setText(server.online .. ' / ' .. server.max)
@@ -290,7 +295,7 @@ local function showServers()
         end
     end
     box.page:setText(servers.page .. ' / ' .. (servers.pages or 1))
-    box.status:setText(string.format('%d servers on this page  ·  source: otservlist.org', shown))
+    box.status:setText(string.format('%d servers on this page  |  source: otservlist.org', shown))
 end
 
 local function loadServers()
@@ -306,7 +311,12 @@ local function loadServers()
         if servers.loading ~= operation or not win or win:isDestroyed() then return end
         servers.loading = nil
         if err or type(data) ~= 'string' or data == '' then
-            win.content.servers.status:setText(tr('Could not load otservlist.org') .. ' (' .. tostring(err or 'empty') .. ')')
+            local text = tostring(err or 'empty')
+            if text:find('403', 1, true) then
+                win.content.servers.status:setText(tr('otservlist.org does not allow programs to read its list (403). Use "Open in browser".'))
+            else
+                win.content.servers.status:setText(tr('Could not load otservlist.org') .. ' (' .. text .. ')')
+            end
             return
         end
         local rows, pages = parseList(data)
@@ -380,26 +390,47 @@ local function reconnectText(on)
     chars.reconnect:setOn(on)
 end
 
+local PVP_TYPES = { [0] = 'Open PvP', [1] = 'Optional PvP', [2] = 'Hardcore PvP', [3] = 'Retro Open PvP', [4] = 'Retro Hardcore PvP' }
+local function pvpText(value)
+    if value == nil then return '' end
+    local label = PVP_TYPES[tonumber(value) or -1]
+    if label then return tr(label) end
+    return type(value) == 'string' and value or ''
+end
+
+local function hiddenShown()
+    return g_settings.getBoolean('characterlist-show-hidden', true)
+end
+
 local function fillChars()
     local CL = characterList()
     if not CL or not CL.getCharacterWidgets then return end
     chars.list:destroyChildren()
     charRows = {}
     chars.selected = nil
-    local focused
     local window = CL.getWindow and CL.getWindow()
     local hiddenList = window and window:getChildById('characters')
-    focused = hiddenList and hiddenList:getFocusedChild()
+    local focused = hiddenList and hiddenList:getFocusedChild()
     for _, source in ipairs(CL.getCharacterWidgets()) do
         local info = source.characterInfo or {}
         local row = g_ui.createWidget('LauncherCharRow', chars.list)
         row.source = source
         row.name:setText(tostring(source.characterName or info.name or ''))
+        row.main:setVisible(info.main == true or info.main == 1)
         local details = {}
         if info.level then details[#details + 1] = tr('Level') .. ' ' .. tostring(info.level) end
         if info.vocation and tostring(info.vocation) ~= '' then details[#details + 1] = tostring(info.vocation) end
-        row.info:setText(table.concat(details, '  ·  '))
+        row.info:setText(table.concat(details, '   '))
         row.world:setText(tostring(source.worldName or info.worldName or ''))
+        row.pvp:setText(pvpText(info.pvptype))
+        if info.dailyreward ~= nil then
+            local collected = tonumber(info.dailyreward) == 0
+            row.daily:setImageSource(collected and '/images/game/entergame/dailyreward_collected' or '/images/game/entergame/dailyreward_notcollected')
+            row.daily:setTooltip(collected and tr('Daily reward collected') or tr('Daily reward available'))
+        else
+            row.daily:hide() row.daily:setWidth(0)
+        end
+        if info.hidden then row.hidden:setTooltip(tr('Hidden character')) else row.hidden:hide() row.hidden:setWidth(0) end
         if info.outfitid and tonumber(info.outfitid) and tonumber(info.outfitid) > 0 then
             row.outfit:setOutfit({
                 type = info.outfitid, head = info.headcolor or 0, body = info.torsocolor or 0,
@@ -417,6 +448,8 @@ local function fillChars()
     selectRow(chars.selected or charRows[1])
     chars.account:setText(CL.getAccountText and CL.getAccountText() or '')
     reconnectText(g_settings.getBoolean('autoReconnect', false))
+    chars.showHidden:setText(hiddenShown() and tr('Hide hidden') or tr('Show hidden'))
+    chars.showHidden:setOn(hiddenShown())
 end
 
 local function showChars()
@@ -498,16 +531,20 @@ local function skinBox(box, buttons)
         fill:addAnchor(AnchorTop, 'parent', AnchorTop)
         fill:addAnchor(AnchorBottom, 'parent', AnchorBottom)
         fill:addAnchor(AnchorLeft, 'parent', AnchorLeft)
-        fill:setWidth(60)
+        fill:setWidth(70)
         fill:setBackgroundColor('#4a9ee8')
         fill:setPhantom(true)
         local step = 0
         local event
+        -- Moves left and right inside the track (never outside the box).
         event = cycleEvent(function()
             if fill:isDestroyed() then removeEvent(event) return end
             step = step + 1
-            local span = math.max(1, track:getWidth() + 60)
-            fill:setMarginLeft((step * 6) % span - 60)
+            local room = math.max(0, track:getWidth() - fill:getWidth())
+            if room == 0 then return end
+            local cycle = room * 2
+            local p = (step * 5) % cycle
+            fill:setMarginLeft(p <= room and p or cycle - p)
         end, 30)
         connect(box, { onDestroy = function() removeEvent(event) end })
     end
@@ -561,7 +598,10 @@ function init()
     bar.accounts.onClick = function() setTab(tab == 'accounts' and win:isVisible() and 'play' or 'accounts') end
     bar.settings.onClick = function()
         local options = modules.client_options
-        if options and options.show then options.show() end
+        if not options then return end
+        if options.isVisible and options.isVisible() then options.hide()
+        elseif options.toggle then options.toggle()
+        elseif options.show then options.show() end
     end
     win.close.onClick = function() setTab('play') end
 
@@ -571,6 +611,11 @@ function init()
         local CL = characterList()
         hideChars()
         if CL then CL.hide(true) end
+    end
+    chars.showHidden.onClick = function()
+        g_settings.set('characterlist-show-hidden', not hiddenShown())
+        if CharacterList and CharacterList.rebuildCharactersList then CharacterList.rebuildCharactersList() end
+        fillChars()
     end
     chars.reconnect.onClick = function()
         local CL = characterList()
@@ -610,6 +655,9 @@ function init()
     box.prev.onClick = function() if servers.page > 1 then servers.page = servers.page - 1 loadServers() end end
     box.next.onClick = function() if servers.page < (servers.pages or 1) then servers.page = servers.page + 1 loadServers() end end
     box.refresh.onClick = loadServers
+    box.browser.onClick = function()
+        openUrl(string.format('https://otservlist.org/list-%s-%d.html', servers.sort, servers.page))
+    end
 
     local forge = win.content.forge
     forge.open.onClick = openForge

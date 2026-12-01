@@ -1,3 +1,32 @@
+LauncherScrollBar < UIScrollBar
+  orientation: vertical
+  width: 10
+  background-color: #0b1119
+  border-width: 1
+  border-color: #1f2b3a
+  pixels-scroll: true
+  UIButton
+    id: decrementButton
+    anchors.top: parent.top
+    anchors.left: parent.left
+    size: 10 0
+    visible: false
+  UIButton
+    id: incrementButton
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    size: 10 0
+    visible: false
+  UIButton
+    id: sliderButton
+    anchors.centerIn: parent
+    size: 6 20
+    background-color: #2f5a8a
+    $hover:
+      background-color: #4a86c0
+    $pressed:
+      background-color: #6fb0ee
+
 LauncherButton < UIButton
   font: verdana-11px-rounded
   color: #dfe8f3
@@ -155,7 +184,7 @@ LauncherRow < UIWidget
     !text: tr('Website')
 
 LauncherLogin < UIWidget
-  size: 380 330
+  size: 380 316
   background-color: #121925f0
   border-width: 1
   border-color: #2b3a4d
@@ -368,6 +397,13 @@ LauncherWindow < UIWidget
         anchors.right: parent.right
         size: 70 24
         !text: tr('Refresh')
+      LauncherButton
+        id: browser
+        anchors.top: parent.top
+        anchors.right: refresh.left
+        margin-right: 6
+        size: 110 24
+        !text: tr('Open in browser')
 
       Label
         id: header
@@ -398,7 +434,7 @@ LauncherWindow < UIWidget
         vertical-scrollbar: listScroll
         layout:
           type: verticalBox
-      VerticalScrollBar
+      LauncherScrollBar
         id: listScroll
         anchors.top: header.bottom
         anchors.bottom: status.top
@@ -494,13 +530,19 @@ LauncherWindow < UIWidget
         layout:
           type: verticalBox
 
+LauncherCharTag < Label
+  height: 14
+  font: verdana-11px-rounded
+  text-auto-resize: true
+  color: #f2c94c
+  phantom: true
+
 LauncherCharRow < UIWidget
-  height: 48
+  height: 56
   background-color: #141b25
   border-width: 1
   border-color: #223042
   margin-bottom: 4
-  focusable: false
   $hover:
     border-color: #3a6c99
     background-color: #172131
@@ -513,38 +555,73 @@ LauncherCharRow < UIWidget
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 4
-    size: 40 40
+    size: 48 48
     phantom: true
   Label
     id: name
     anchors.left: outfit.right
     anchors.top: parent.top
-    anchors.right: world.left
     margin-left: 8
-    margin-top: 8
+    margin-top: 9
+    text-auto-resize: true
     font: verdana-11px-rounded
     color: #ffffff
     phantom: true
+  LauncherCharTag
+    id: main
+    anchors.left: name.right
+    anchors.verticalCenter: name.verticalCenter
+    margin-left: 8
+    !text: tr('MAIN')
   Label
     id: info
     anchors.left: name.left
     anchors.top: name.bottom
     anchors.right: world.left
-    margin-top: 4
+    margin-top: 6
     color: #8fa3ba
     phantom: true
+  UIWidget
+    id: hidden
+    anchors.right: parent.right
+    anchors.top: parent.top
+    margin-right: 10
+    margin-top: 6
+    size: 11 19
+    image-source: /images/game/entergame/hidden
+    image-clip: 0 0 11 19
+  UIWidget
+    id: daily
+    anchors.right: hidden.left
+    anchors.top: parent.top
+    margin-right: 4
+    margin-top: 6
+    size: 11 19
+    image-source: /images/game/entergame/dailyreward_collected
+    image-clip: 0 0 11 19
   Label
     id: world
-    anchors.right: parent.right
-    anchors.verticalCenter: parent.verticalCenter
-    margin-right: 12
-    width: 120
+    anchors.right: daily.left
+    anchors.top: parent.top
+    margin-right: 10
+    margin-top: 9
+    width: 130
     text-align: right
+    font: verdana-11px-rounded
     color: #c9d6e6
+    phantom: true
+  Label
+    id: pvp
+    anchors.right: world.right
+    anchors.top: world.bottom
+    margin-top: 6
+    width: 130
+    text-align: right
+    color: #8fa3ba
     phantom: true
 
 LauncherChars < UIWidget
-  size: 440 420
+  size: 520 440
   background-color: #121925f0
   border-width: 1
   border-color: #2b3a4d
@@ -583,7 +660,13 @@ LauncherChars < UIWidget
     anchors.bottom: parent.bottom
     anchors.left: parent.left
     size: 150 32
-  VerticalScrollBar
+  LauncherButton
+    id: showHidden
+    anchors.bottom: parent.bottom
+    anchors.left: reconnect.right
+    margin-left: 8
+    size: 100 32
+  LauncherScrollBar
     id: listScroll
     anchors.top: title.bottom
     anchors.bottom: play.top

@@ -567,7 +567,12 @@ function setOption(key, value, force)
     end
 
     if option.action then
-        option.action(value, options, controller, panels, extraWidgets)
+        -- Before login some game windows do not exist yet: the setting is
+        -- still stored and applied when the game starts.
+        local ok, err = pcall(option.action, value, options, controller, panels, extraWidgets)
+        if not ok and g_game.isOnline() then
+            g_logger.warning(string.format("[client_options] '%s': %s", key, tostring(err)))
+        end
     end
 
 
@@ -792,14 +797,49 @@ function onWindowEnter()
     hide()
 end
 
+-- Opens on the first page (Controls) when no page is shown yet.
+local function openFirstPage()
+    local selected = controller.ui.selectedOption
+    if selected and not selected:isDestroyed() and selected:isExplicitlyVisible() then
+        return
+    end
+    local firstCategory = controller.ui.optionsTabBar:getChildByIndex(1)
+    if not firstCategory then
+        return
+    end
+    controller.ui.openedCategory = firstCategory
+    firstCategory.Button:onClick()
+    local panelToShow = panels[firstCategory.open]
+    if panelToShow then
+        panelToShow:show()
+        controller.ui.selectedOption = panelToShow
+    end
+end
+
+-- Hotkeys Manager keeps hotkeys per character: only after login.
+local function updateHotkeysButton()
+    local button = controller.ui:recursiveGetChildById('hotkeysButton')
+    if button then
+        local online = g_game.isOnline()
+        button:setEnabled(online)
+        button:setTooltip(online and '' or tr('Available after login (hotkeys are saved per character).'))
+    end
+end
+
 function show()
     takeSnapshot()
+    pcall(openFirstPage)
+    pcall(updateHotkeysButton)
     controller.ui:show()
     controller.ui:raise()
     controller.ui:focus()
     if extraWidgets.optionsButton then
         extraWidgets.optionsButton:setOn(true)
     end
+end
+
+function isVisible()
+    return controller.ui ~= nil and controller.ui:isVisible()
 end
 
 function hide()
@@ -820,16 +860,6 @@ function toggle()
     if controller.ui:isVisible() then
         hide()
         return
-    end
-    if not controller.ui.openedCategory then
-        local firstCategory = controller.ui.optionsTabBar:getChildByIndex(1)
-        controller.ui.openedCategory = firstCategory
-        firstCategory.Button:onClick()
-        local panelToShow = panels[firstCategory.open]
-        if panelToShow then
-            panelToShow:show()
-            controller.ui.selectedOption = panelToShow
-        end
     end
     show()
     updateKeybinds()

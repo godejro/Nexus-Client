@@ -89,7 +89,7 @@ function applyStatus(data)
   local busy=state=='checking' or state=='downloading' or state=='verifying' or state=='waiting'
   local compact=automatic and state=='checking'
   local buttons=not busy and not compact
-  window:setSize({width=440,height=compact and 110 or buttons and 252 or 212})
+  window:setSize({width=440,height=compact and 92 or buttons and 234 or 194})
   for _,id in ipairs({'clientCaption','clientBar','botCaption','botBar'}) do window[id]:setVisible(not compact) end
   window.update:setVisible(buttons) window.close:setVisible(buttons)
   local important=state=='error' or (state=='ready' and tostring(data.message or ''):find('Log out',1,true))

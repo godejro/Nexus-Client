@@ -36,9 +36,29 @@ NexusUpdateCaption < Label
   font: verdana-11px-rounded
   color: #8a96aa
 
+UpdaterButton < UIButton
+  height: 26
+  font: verdana-11px-rounded
+  color: #dfe8f3
+  text-align: center
+  background-color: #182638
+  border-width: 1
+  border-color: #2f4a6a
+  $hover !disabled:
+    background-color: #21395a
+    border-color: #4a86c0
+    color: #ffffff
+  $pressed:
+    background-color: #142d4a
+
 MainWindow
   id: nexusUpdateWindow
-  size: 440 190
+  size: 440 172
+  padding-top: 14
+  image-color: alpha
+  background-color: #121925f4
+  border-width: 1
+  border-color: #2b3a4d
   @onEscape: self:hide()
   UIWidget
     id: heading
@@ -87,14 +107,14 @@ MainWindow
     margin-top: 2
     margin-left: 6
     margin-right: 6
-  Button
+  UpdaterButton
     id: close
     anchors.bottom: parent.bottom
     anchors.right: parent.right
     width: 90
     text: Later
     @onClick: self:getParent():hide()
-  Button
+  UpdaterButton
     id: update
     anchors.bottom: parent.bottom
     anchors.right: close.left
