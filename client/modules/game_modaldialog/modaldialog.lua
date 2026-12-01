@@ -45,6 +45,16 @@ local function resolveModalButtons(buttons, enterButton, escapeButton)
     return enterButton, escapeButton
 end
 
+-- Servers colour texts with <font color="#rrggbb">...</font> (and other
+-- simple tags). Returns the plain text and the first colour, if any.
+local function plainText(text)
+    text = tostring(text or '')
+    local color = text:match('<[Ff][Oo][Nn][Tt][^>]-[Cc][Oo][Ll][Oo][Rr]%s*=%s*["\']?(#%x%x%x%x%x%x)')
+    local plain = text:gsub('<[Bb][Rr]%s*/?>', '\n'):gsub('<[^>]->', '')
+    plain = plain:gsub('&lt;', '<'):gsub('&gt;', '>'):gsub('&quot;', '"'):gsub('&#39;', "'"):gsub('&nbsp;', ' '):gsub('&amp;', '&')
+    return plain, color
+end
+
 local function textWidth(widget, text)
     widget:setText(text)
     local size = widget:getTextSize()
@@ -60,7 +70,7 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
     enterButton, escapeButton = resolveModalButtons(buttons, enterButton, escapeButton)
 
     window = g_ui.createWidget('ModalDialogWindow', rootWidget)
-    window:setText(title)
+    window:setText((plainText(title)))
     local messageLabel = window:getChildById('message')
     local choiceList = window:getChildById('choiceList')
     local choiceScroll = window:getChildById('choiceScroll')
@@ -72,15 +82,16 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
     local probe = g_ui.createWidget('ModalChoice', window)
     probe:hide()
     local widest = 0
-    for _, choice in ipairs(choices) do widest = math.max(widest, textWidth(probe, tostring(choice[2])) + 14) end
+    for _, choice in ipairs(choices) do widest = math.max(widest, textWidth(probe, (plainText(choice[2]))) + 14) end
     local buttonWidths, buttonsTotal = {}, 0
     for i, button in ipairs(buttons) do
-        local w = math.max(56, textWidth(probe, tostring(button[2])) + 20)
+        local w = math.max(56, textWidth(probe, (plainText(button[2]))) + 20)
         buttonWidths[i] = w
         buttonsTotal = buttonsTotal + w + 6
     end
     local messageWidest = 0
-    for line in (tostring(message or '') .. '\n'):gmatch('([^\n]*)\n') do
+    local plainMessage, messageColor = plainText(message)
+    for line in (plainMessage .. '\n'):gmatch('([^\n]*)\n') do
         messageWidest = math.max(messageWidest, textWidth(probe, line))
     end
     probe:destroy()
@@ -88,8 +99,9 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
     local width = math.min(math.min(MAX_WIDTH, root:getWidth() - 40), contentWidth + paddingX)
     window:setWidth(width)
 
-    messageLabel:setText(message or '')
-    messageLabel:setVisible((message or '') ~= '')
+    messageLabel:setText(plainMessage)
+    if messageColor then messageLabel:setColor(messageColor) end
+    messageLabel:setVisible(plainMessage ~= '')
 
     local function answer(buttonId)
         local focused = choiceList:getFocusedChild()
@@ -103,7 +115,13 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
         for i, choice in ipairs(choices) do
             local label = g_ui.createWidget('ModalChoice', choiceList)
             label.choiceId = choice[1]
-            label:setText(tostring(choice[2]))
+            local text, color = plainText(choice[2])
+            label:setText(text)
+            if color then
+                -- Keep the server's colour when the row is focused / hovered.
+                label:setColor(color)
+                label.onStyleApply = function(self) self:setColor(color) end
+            end
             label:setBackgroundColor(i % 2 == 0 and '#484848' or '#414141')
             label.onDoubleClick = function() answer(enterButton) return true end
             firstChoice = firstChoice or label
@@ -126,7 +144,7 @@ function onModalDialog(id, title, message, buttons, enterButton, escapeButton, c
     local previous
     for i = #buttons, 1, -1 do
         local button = g_ui.createWidget('ModalButton', buttonsPanel)
-        button:setText(tostring(buttons[i][2]))
+        button:setText((plainText(buttons[i][2])))
         button:setWidth(buttonWidths[i])
         button:addAnchor(AnchorTop, 'parent', AnchorTop)
         if previous then

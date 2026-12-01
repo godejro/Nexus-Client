@@ -14,7 +14,6 @@
 local OPCODE_SERVER = 0x2F
 local OPCODE_CLIENT = 0xC2
 local ACTION_START, ACTION_CLOSE, ACTION_PREVIEW = 0, 1, 2
-local MIN_OPEN_PAYLOAD = 22
 local LOG_FILE = '/nexus_bossdifficulty.log'
 
 local window = nil
@@ -233,13 +232,24 @@ local function onBossDifficulty(protocol, msg)
     local r = reader(msg)
     local ok, err = pcall(function()
         local kind = r.u8()
-        if kind == 1 and r.unread() < MIN_OPEN_PAYLOAD then
-            logPacket('0x2F close ' .. table.concat(r.hex, ' ') .. ' ' .. r.drain())
-            addEvent(destroyWindow)
+        if kind == 1 then
+            -- 0x2F 0x01 is the whole close packet. The server often sends the
+            -- next opcode in the same message (a new 0x2F when the lever is
+            -- pulled again, or a text message): it must stay unread so the
+            -- protocol reads it as its own packet.
+            logPacket('0x2F close 01' .. (r.unread() > 0 and string.format(' (next opcode 0x%02X follows)', msg:peekU8()) or ''))
+            if not replaying then
+                state = nil
+                addEvent(destroyWindow)
+            end
             return
         end
-        local s = { context = 1, kind = kind }
+        local s = { kind = kind }
         s.f1 = r.u32()
+        -- The first u32 identifies this boss lever; the client sends it back
+        -- with every action (start / preview / close), otherwise the server
+        -- ignores start and preview.
+        s.context = s.f1 > 0 and s.f1 or 1
         s.f2 = r.u8()
         s.raceId = r.u16()
         s.f4 = r.u16()
@@ -263,7 +273,10 @@ local function onBossDifficulty(protocol, msg)
             s.bonuses[#s.bonuses + 1] = text
         end
         local tailOk = not r.failed
-        local rest = r.unread() > 0 and r.drain() or ''
+        -- Anything after the descriptions is the next opcode of the same
+        -- message: leave it for the protocol (unless this packet could not be
+        -- read to its end: then its rest cannot be trusted).
+        local rest = (not tailOk and r.unread() > 0) and r.drain() or ''
         logPacket(string.format('0x2F kind=%d race=%d f1=%d f2=%d f4=%d group=%d personal=%d header=%s tail=%s | %s || rest: %s',
             kind, s.raceId, s.f1, s.f2, s.f4, s.highestInGroup, s.personalHighest,
             tostring(headerOk), tostring(tailOk), table.concat(r.hex, ' '), rest))
