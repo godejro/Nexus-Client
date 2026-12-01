@@ -6,6 +6,7 @@
 --     account on the server's website), Client Settings (client options).
 --   Character list and the "connecting / loading" boxes in the same style.
 local card, bar, win, chars
+local hideWeb
 local tab
 local servers = { page = 1, sort = 'server_points-desc', rows = {}, loading = nil }
 local savedPlace
@@ -97,7 +98,10 @@ local function showStart(visible)
     if not card then return end
     card:setVisible(visible)
     bar:setVisible(visible)
-    if not visible then win:hide() end
+    if not visible then
+        hideWeb(false)
+        win:hide()
+    end
     if visible then
         center()
         scheduleEvent(function() fitCard() center() end, 120)
@@ -233,7 +237,7 @@ local function fillAccounts()
     clearList(list)
     local manager = profiles()
     for _, profile in ipairs(manager and manager.getSortedProfiles() or {}) do
-        profileRow(list, profile, tr('Create account'), function() openUrl(websiteOf(profile)) end, false).action:setWidth(110)
+        profileRow(list, profile, tr('Create account'), function() showWeb(websiteOf(profile), 'accounts') end, false).action:setWidth(110)
     end
 end
 
@@ -328,6 +332,76 @@ local function loadServers()
     end }
 end
 
+-- ------------------------------------------------------------ built-in browser
+-- A real web page (Edge WebView2, new client exe) inside the Servers and
+-- Account Maker windows. Without it the client's own list / the system
+-- browser are used.
+local web = { from = nil, home = nil, event = nil }
+local function browserReady()
+    return g_browser ~= nil and g_browser.isAvailable ~= nil and g_browser.isAvailable()
+end
+
+local function viewRect()
+    local view = win.content.web.view
+    local root = g_ui.getRootWidget()
+    local size = g_window.getSize()
+    local sx = size.width / math.max(1, root:getWidth())
+    local sy = size.height / math.max(1, root:getHeight())
+    local r = view:getRect()
+    return math.floor((r.x + 1) * sx + 0.5), math.floor((r.y + 1) * sy + 0.5),
+        math.floor((r.width - 2) * sx + 0.5), math.floor((r.height - 2) * sy + 0.5)
+end
+
+local function webTick()
+    if not win or not win:isVisible() or not win.content.web:isVisible() then return end
+    local box = win.content.web
+    local x, y, w, h = viewRect()
+    g_browser.setBounds(x, y, w, h)
+    if not box.address:isFocused() then
+        local url = g_browser.getUrl()
+        if url ~= '' and url ~= box.address:getText() then box.address:setText(url) end
+    end
+    box.back:setEnabled(g_browser.canGoBack())
+    box.forward:setEnabled(g_browser.canGoForward())
+    local err = g_browser.getError()
+    if err ~= '' then
+        box.status:setText(tr('Browser error') .. ': ' .. err)
+    elseif g_browser.isLoading() then
+        box.status:setText(tr('Loading...'))
+    else
+        box.status:setText(g_browser.getTitle())
+    end
+end
+
+hideWeb = function(close)
+    if web.event then removeEvent(web.event) web.event = nil end
+    if browserReady() then
+        if close then g_browser.close() else g_browser.hide() end
+    end
+    if win and not win:isDestroyed() then win.content.web:hide() end
+end
+
+local function showWeb(url, from, home)
+    if not browserReady() then openUrl(url) return end
+    web.from, web.home = from, home or url
+    local box = win.content.web
+    win.content.servers:hide()
+    win.content.accounts:hide()
+    win.content.forge:hide()
+    box:show()
+    box.list:setVisible(from == 'accounts')
+    box.address:setText(url)
+    box.status:setText(tr('Loading...'))
+    -- The view gets its place in the next frames.
+    scheduleEvent(function()
+        if not box:isVisible() then return end
+        local x, y, w, h = viewRect()
+        g_browser.open(url, x, y, w, h)
+    end, 40)
+    if web.event then removeEvent(web.event) end
+    web.event = cycleEvent(webTick, 200)
+end
+
 local TITLES = { servers = 'SERVERS', forge = 'SERVER FORGE', accounts = 'ACCOUNT MAKER' }
 setTab = function(name)
     tab = name
@@ -338,13 +412,18 @@ setTab = function(name)
         win.title:setText(tr(TITLES[name] or ''))
         win:show() win:raise() win:focus()
     end
+    hideWeb(false)
     win.content.servers:setVisible(name == 'servers')
     win.content.forge:setVisible(name == 'forge')
     win.content.accounts:setVisible(name == 'accounts')
     local window = enterGameWindow()
     if window then window:hide() end
     if name == 'play' then pullForm() end
-    if name == 'servers' and #servers.rows == 0 and not servers.loading then loadServers() end
+    if name == 'servers' and browserReady() then
+        showWeb('https://otservlist.org/', 'servers')
+    elseif name == 'servers' and #servers.rows == 0 and not servers.loading then
+        loadServers()
+    end
     if name == 'forge' then fillForge() end
     if name == 'accounts' then fillAccounts() end
 end
@@ -398,8 +477,31 @@ local function pvpText(value)
     return type(value) == 'string' and value or ''
 end
 
-local function hiddenShown()
-    return g_settings.getBoolean('characterlist-show-hidden', true)
+local function outfitsShown()
+    local options = modules.client_options
+    local value = options and options.getOption and options.getOption('showOutfitsOnList')
+    return value ~= false and value ~= 0 and value ~= 'false'
+end
+
+-- Main character: chosen here (one per account), remembered in the client.
+local function accountKey()
+    local field = hiddenField('accountNameTextEdit')
+    local text = field and field:getText() or ''
+    return 'a' .. text:lower():gsub('[^%w]', '_')
+end
+local function mainCharacter()
+    local node = g_settings.getNode('launcherMainCharacter') or {}
+    local value = node[accountKey()]
+    return value ~= '' and value or nil
+end
+local function setMainCharacter(value)
+    local node = g_settings.getNode('launcherMainCharacter') or {}
+    node[accountKey()] = value
+    g_settings.setNode('launcherMainCharacter', node)
+    g_settings.save()
+end
+local function charKey(source)
+    return tostring(source.characterName or '') .. '|' .. tostring(source.worldName or '')
 end
 
 local function fillChars()
@@ -416,7 +518,7 @@ local function fillChars()
         local row = g_ui.createWidget('LauncherCharRow', chars.list)
         row.source = source
         row.name:setText(tostring(source.characterName or info.name or ''))
-        row.main:setVisible(info.main == true or info.main == 1)
+        row.main:setVisible(false)
         local details = {}
         if info.level then details[#details + 1] = tr('Level') .. ' ' .. tostring(info.level) end
         if info.vocation and tostring(info.vocation) ~= '' then details[#details + 1] = tostring(info.vocation) end
@@ -431,7 +533,7 @@ local function fillChars()
             row.daily:hide() row.daily:setWidth(0)
         end
         if info.hidden then row.hidden:setTooltip(tr('Hidden character')) else row.hidden:hide() row.hidden:setWidth(0) end
-        if info.outfitid and tonumber(info.outfitid) and tonumber(info.outfitid) > 0 then
+        if outfitsShown() and info.outfitid and tonumber(info.outfitid) and tonumber(info.outfitid) > 0 then
             row.outfit:setOutfit({
                 type = info.outfitid, head = info.headcolor or 0, body = info.torsocolor or 0,
                 legs = info.legscolor or 0, feet = info.detailcolor or 0, addons = info.addonsflags or 0,
@@ -445,11 +547,31 @@ local function fillChars()
         charRows[#charRows + 1] = row
         if source == focused then chars.selected = row end
     end
+    -- One main character: the chosen one, or the server's when it marks
+    -- exactly one. It is listed first and selected when the list opens.
+    local chosen = mainCharacter()
+    local mainRow
+    for _, row in ipairs(charRows) do if chosen and charKey(row.source) == chosen then mainRow = row end end
+    if not mainRow and not chosen then
+        local marked = {}
+        for _, row in ipairs(charRows) do
+            local info = row.source.characterInfo or {}
+            if info.main == true or info.main == 1 then marked[#marked + 1] = row end
+        end
+        if #marked == 1 then mainRow = marked[1] end
+    end
+    if mainRow then
+        mainRow.main:setVisible(true)
+        chars.list:moveChildToIndex(mainRow, 1)
+        for i, r in ipairs(charRows) do if r == mainRow then table.remove(charRows, i) break end end
+        table.insert(charRows, 1, mainRow)
+        if not chars.opened then chars.selected = mainRow end
+    end
+    chars.opened = true
     selectRow(chars.selected or charRows[1])
     chars.account:setText(CL.getAccountText and CL.getAccountText() or '')
     reconnectText(g_settings.getBoolean('autoReconnect', false))
-    chars.showHidden:setText(hiddenShown() and tr('Hide hidden') or tr('Show hidden'))
-    chars.showHidden:setOn(hiddenShown())
+    chars.showOutfits:setText(outfitsShown() and tr('Hide outfits') or tr('Show outfits'))
 end
 
 local function showChars()
@@ -459,6 +581,7 @@ local function showChars()
     if window then window:hide() end
     if g_game.isOnline() then return end
     showStart(false)
+    chars.opened = false
     fillChars()
     center()
     chars:show() chars:raise() chars:focus()
@@ -551,7 +674,7 @@ local function skinBox(box, buttons)
 end
 
 -- ------------------------------------------------------------ module
-local function onGameStart() showStart(false) hideChars() end
+local function onGameStart() showStart(false) hideChars() hideWeb(true) end
 -- After the game the client shows the character list (launcher stays
 -- hidden) or its login window (placeLogin brings the launcher back).
 local function onGameEnd() end
@@ -599,6 +722,7 @@ function init()
     bar.settings.onClick = function()
         local options = modules.client_options
         if not options then return end
+        if win:isVisible() then setTab('play') end
         if options.isVisible and options.isVisible() then options.hide()
         elseif options.toggle then options.toggle()
         elseif options.show then options.show() end
@@ -612,9 +736,15 @@ function init()
         hideChars()
         if CL then CL.hide(true) end
     end
-    chars.showHidden.onClick = function()
-        g_settings.set('characterlist-show-hidden', not hiddenShown())
-        if CharacterList and CharacterList.rebuildCharactersList then CharacterList.rebuildCharactersList() end
+    chars.showOutfits.onClick = function()
+        local options = modules.client_options
+        if options and options.setOption then options.setOption('showOutfitsOnList', not outfitsShown()) end
+        fillChars()
+    end
+    chars.setMain.onClick = function()
+        if not chars.selected then return end
+        local key = charKey(chars.selected.source)
+        setMainCharacter(mainCharacter() == key and '' or key)
         fillChars()
     end
     chars.reconnect.onClick = function()
@@ -656,8 +786,23 @@ function init()
     box.next.onClick = function() if servers.page < (servers.pages or 1) then servers.page = servers.page + 1 loadServers() end end
     box.refresh.onClick = loadServers
     box.browser.onClick = function()
-        openUrl(string.format('https://otservlist.org/list-%s-%d.html', servers.sort, servers.page))
+        showWeb(string.format('https://otservlist.org/list-%s-%d.html', servers.sort, servers.page), 'servers', 'https://otservlist.org/')
     end
+    local webBox = win.content.web
+    webBox.back.onClick = function() g_browser.goBack() end
+    webBox.forward.onClick = function() g_browser.goForward() end
+    webBox.reload.onClick = function() g_browser.reload() end
+    webBox.home.onClick = function() if web.home then g_browser.navigate(web.home) end end
+    local function go()
+        local url = webBox.address:getText():gsub('^%s+', ''):gsub('%s+$', '')
+        if url ~= '' then g_browser.navigate(url) end
+    end
+    webBox.go.onClick = go
+    webBox.address.onKeyPress = function(_, keyCode)
+        if keyCode == KeyEnter or keyCode == KeyReturn then go() return true end
+        return false
+    end
+    webBox.list.onClick = function() setTab(web.from or 'accounts') end
 
     local forge = win.content.forge
     forge.open.onClick = openForge
@@ -694,6 +839,7 @@ function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     local EG = entergame()
     if EG and savedPlace then EG.placeUnderLogo = savedPlace end
+    hideWeb(true)
     if savedDisplay then UIMessageBox.display = savedDisplay savedDisplay = nil end
     if CharacterList then CharacterList.onShown = nil CharacterList.onHidden = nil CharacterList.customVisible = nil end
     card:destroy() bar:destroy() win:destroy() chars:destroy()
