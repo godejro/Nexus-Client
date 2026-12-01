@@ -1,3 +1,87 @@
+LauncherButton < UIButton
+  font: verdana-11px-rounded
+  color: #dfe8f3
+  text-align: center
+  background-color: #182638
+  border-width: 1
+  border-color: #2f4a6a
+  $hover !disabled:
+    background-color: #21395a
+    border-color: #4a86c0
+    color: #ffffff
+  $pressed:
+    background-color: #142d4a
+    border-color: #5aa0e0
+  $on:
+    background-color: #1f4f80
+    border-color: #5aa0e0
+    color: #ffffff
+  $disabled:
+    color: #6f8299
+    background-color: #121a26
+
+LauncherPrimaryButton < LauncherButton
+  background-color: #1f5c99
+  border-color: #3f86cc
+  color: #ffffff
+  $hover !disabled:
+    background-color: #2a72ba
+    border-color: #6fb0ee
+  $pressed:
+    background-color: #1a4e83
+
+LauncherEdit < TextEdit
+  image-color: alpha
+  background-color: #0b1119
+  border-width: 1
+  border-color: #2b3a4d
+  color: #e6edf5
+  padding-left: 6
+  $hover !disabled:
+    border-color: #3a6c99
+  $focus:
+    border-color: #4a86c0
+
+LauncherComboPopupMenuButton < UIButton
+  height: 24
+  font: verdana-11px-rounded
+  text-align: left
+  text-offset: 8 0
+  color: #c9d6e6
+  background-color: alpha
+  $hover !disabled:
+    color: #ffffff
+    background-color: #1f3a5c
+
+LauncherComboPopupMenu < UIPopupMenu
+  background-color: #0e131a
+  border-width: 1
+  border-color: #3a5c80
+  padding: 1
+
+LauncherCombo < UIComboBox
+  font: verdana-11px-rounded
+  color: #e6edf5
+  text-align: left
+  text-offset: 8 0
+  background-color: #0b1119
+  border-width: 1
+  border-color: #2b3a4d
+  $hover !disabled:
+    border-color: #4a86c0
+  $on:
+    border-color: #4a86c0
+    background-color: #111b28
+
+  UIWidget
+    id: arrow
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 9
+    size: 7 7
+    image-source: /images/ui/icon-arrow7x7-down
+    phantom: true
+
 LauncherTab < UIButton
   height: 34
   font: verdana-11px-rounded
@@ -56,13 +140,13 @@ LauncherRow < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     width: 90
     color: #56df8a
-  Button
+  LauncherButton
     id: action
     anchors.right: parent.right
     anchors.verticalCenter: parent.verticalCenter
     margin-right: 8
     size: 86 24
-  Button
+  LauncherButton
     id: website
     anchors.right: action.left
     anchors.verticalCenter: parent.verticalCenter
@@ -91,14 +175,14 @@ LauncherLogin < UIWidget
     margin-top: 16
     color: #8fa3ba
     !text: tr('Account Name / Email')
-  Button
+  LauncherButton
     id: showEmail
     anchors.top: emailLabel.bottom
     anchors.right: parent.right
     margin-top: 4
     size: 54 26
     !text: tr('Show')
-  TextEdit
+  LauncherEdit
     id: email
     anchors.top: emailLabel.bottom
     anchors.left: parent.left
@@ -114,14 +198,14 @@ LauncherLogin < UIWidget
     margin-top: 10
     color: #8fa3ba
     !text: tr('Password')
-  Button
+  LauncherButton
     id: showPassword
     anchors.top: passwordLabel.bottom
     anchors.right: parent.right
     margin-top: 4
     size: 54 26
     !text: tr('Show')
-  TextEdit
+  LauncherEdit
     id: password
     anchors.top: passwordLabel.bottom
     anchors.left: parent.left
@@ -137,13 +221,13 @@ LauncherLogin < UIWidget
     margin-top: 10
     color: #8fa3ba
     !text: tr('Server')
-  ComboBox
+  LauncherCombo
     id: server
     anchors.top: serverLabel.bottom
     anchors.left: parent.left
     anchors.right: parent.right
     margin-top: 4
-    height: 24
+    height: 26
   CheckBox
     id: remember
     anchors.top: server.bottom
@@ -159,7 +243,7 @@ LauncherLogin < UIWidget
     margin-left: 20
     width: 120
     !text: tr('Auto login')
-  Button
+  LauncherPrimaryButton
     id: login
     anchors.top: remember.bottom
     anchors.left: parent.left
@@ -169,12 +253,11 @@ LauncherLogin < UIWidget
     font: verdana-11px-rounded
     !text: tr('Login')
 
-LauncherBarButton < Button
+LauncherBarButton < LauncherButton
   size: 120 30
-  font: verdana-11px-rounded
 
 LauncherBar < UIWidget
-  size: 396 42
+  size: 510 42
   background-color: #0e131acc
   border-width: 1
   border-color: #2b3a4d
@@ -197,6 +280,12 @@ LauncherBar < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
     !text: tr('Account Maker')
+  LauncherBarButton
+    id: settings
+    anchors.left: accounts.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    !text: tr('Client Settings')
 
 LauncherWindow < UIWidget
   size: 820 540
@@ -213,7 +302,7 @@ LauncherWindow < UIWidget
     margin-left: 14
     font: verdana-11px-rounded
     color: #ffffff
-  Button
+  LauncherButton
     id: close
     anchors.top: parent.top
     anchors.right: parent.right
@@ -237,21 +326,21 @@ LauncherWindow < UIWidget
       anchors.fill: parent
       visible: false
 
-      TextEdit
+      LauncherEdit
         id: search
         anchors.top: parent.top
         anchors.left: parent.left
         width: 260
         height: 24
         placeholder: Search servers
-      ComboBox
+      LauncherCombo
         id: sort
         anchors.top: parent.top
         anchors.left: search.right
         margin-left: 8
         width: 130
         height: 24
-      Button
+      LauncherButton
         id: prev
         anchors.top: parent.top
         anchors.left: sort.right
@@ -266,14 +355,14 @@ LauncherWindow < UIWidget
         width: 60
         text-align: center
         color: #c9d6e6
-      Button
+      LauncherButton
         id: next
         anchors.top: parent.top
         anchors.left: page.right
         margin-left: 6
         size: 28 24
         text: >
-      Button
+      LauncherButton
         id: refresh
         anchors.top: parent.top
         anchors.right: parent.right
@@ -341,14 +430,14 @@ LauncherWindow < UIWidget
         text-wrap: true
         color: #b9c4d2
         !text: tr('Adds a server to the client: point it at the folder of the server\'s own client, it recognizes the version, addresses and files, and creates a profile. Close the game client before adding or updating profiles.')
-      Button
+      LauncherButton
         id: open
         anchors.top: about.bottom
         anchors.left: parent.left
         margin-top: 8
         size: 150 28
         !text: tr('Open Server Forge')
-      Button
+      LauncherButton
         id: reload
         anchors.top: about.bottom
         anchors.left: open.right
@@ -404,3 +493,114 @@ LauncherWindow < UIWidget
         margin-top: 10
         layout:
           type: verticalBox
+
+LauncherCharRow < UIWidget
+  height: 48
+  background-color: #141b25
+  border-width: 1
+  border-color: #223042
+  margin-bottom: 4
+  focusable: false
+  $hover:
+    border-color: #3a6c99
+    background-color: #172131
+  $on:
+    border-color: #5aa0e0
+    background-color: #1a3350
+
+  UICreature
+    id: outfit
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 4
+    size: 40 40
+    phantom: true
+  Label
+    id: name
+    anchors.left: outfit.right
+    anchors.top: parent.top
+    anchors.right: world.left
+    margin-left: 8
+    margin-top: 8
+    font: verdana-11px-rounded
+    color: #ffffff
+    phantom: true
+  Label
+    id: info
+    anchors.left: name.left
+    anchors.top: name.bottom
+    anchors.right: world.left
+    margin-top: 4
+    color: #8fa3ba
+    phantom: true
+  Label
+    id: world
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 12
+    width: 120
+    text-align: right
+    color: #c9d6e6
+    phantom: true
+
+LauncherChars < UIWidget
+  size: 440 420
+  background-color: #121925f0
+  border-width: 1
+  border-color: #2b3a4d
+  padding: 18
+  focusable: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    font: verdana-11px-rounded
+    color: #ffffff
+    !text: tr('SELECT CHARACTER')
+  Label
+    id: account
+    anchors.top: parent.top
+    anchors.right: parent.right
+    text-align: right
+    width: 220
+    color: #8fa3ba
+  LauncherPrimaryButton
+    id: play
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    size: 120 32
+    !text: tr('Play')
+  LauncherButton
+    id: back
+    anchors.bottom: parent.bottom
+    anchors.right: play.left
+    margin-right: 8
+    size: 90 32
+    !text: tr('Back')
+  LauncherButton
+    id: reconnect
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    size: 150 32
+  VerticalScrollBar
+    id: listScroll
+    anchors.top: title.bottom
+    anchors.bottom: play.top
+    anchors.right: parent.right
+    margin-top: 14
+    margin-bottom: 14
+    step: 52
+    pixels-scroll: true
+  ScrollablePanel
+    id: list
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    anchors.right: listScroll.left
+    anchors.bottom: play.top
+    margin-top: 14
+    margin-bottom: 14
+    margin-right: 4
+    vertical-scrollbar: listScroll
+    layout:
+      type: verticalBox

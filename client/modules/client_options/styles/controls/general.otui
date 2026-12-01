@@ -22,7 +22,7 @@ UIWidget
     anchors.left: parent.left
     anchors.right: generalScrollBar.left
     anchors.top: parent.top
-    anchors.bottom: resetControls.top
+    anchors.bottom: parent.bottom
     margin-bottom: 6
     vertical-scrollbar: generalScrollBar
 

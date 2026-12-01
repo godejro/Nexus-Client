@@ -836,11 +836,13 @@ function CharacterList.show()
     else
         autoReconnectButton:setText('Auto reconnect: ' .. reconnectStatus)
     end
+    if CharacterList.onShown then CharacterList.onShown() end
 end
 
 function CharacterList.hide(showLogin)
     removeAutoReconnectEvent()
     charactersWindow:hide()
+    if CharacterList.onHidden then CharacterList.onHidden() end
 
     if showLogin and EnterGame and not g_game.isOnline() then
         EnterGame.show()
@@ -858,7 +860,37 @@ function CharacterList.isVisible()
     if charactersWindow and charactersWindow:isVisible() then
         return true
     end
+    -- A custom character window (launcher) shows the same list.
+    if CharacterList.customVisible and CharacterList.customVisible() then
+        return true
+    end
     return false
+end
+
+-- For a custom character window: the hidden list's rows, selecting one
+-- and the account / auto reconnect state.
+function CharacterList.getWindow()
+    return charactersWindow
+end
+
+function CharacterList.getCharacterWidgets()
+    return characterList and characterList:getChildren() or {}
+end
+
+function CharacterList.selectCharacter(widget)
+    if characterList and widget and widget:getParent() == characterList then
+        characterList:focusChild(widget, KeyboardFocusReason)
+    end
+end
+
+function CharacterList.getAccountText()
+    local label = charactersWindow and charactersWindow:getChildById('accountStatusLabel')
+    return label and label:getText() or ''
+end
+
+function CharacterList.toggleAutoReconnect()
+    if autoReconnectButton and autoReconnectButton.onClick then autoReconnectButton.onClick(autoReconnectButton) end
+    return g_settings.getBoolean('autoReconnect', false)
 end
 
 function CharacterList.doLogin()
@@ -872,6 +904,7 @@ function CharacterList.doLogin()
             characterName = selected.characterName
         }
         charactersWindow:hide()
+        if CharacterList.onHidden then CharacterList.onHidden() end
         if loginEvent then
             removeEvent(loginEvent)
             loginEvent = nil

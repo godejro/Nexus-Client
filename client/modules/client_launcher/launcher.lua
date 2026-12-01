@@ -3,8 +3,9 @@
 --     It drives the client's own login window, which stays hidden.
 --   Buttons at the bottom (one group): Servers (list from otservlist.org),
 --     Server Forge (adds a server / profiles), Account Maker (create an
---     account on the server's website). Each opens its own window.
-local card, bar, win
+--     account on the server's website), Client Settings (client options).
+--   Character list and the "connecting / loading" boxes in the same style.
+local card, bar, win, chars
 local tab
 local servers = { page = 1, sort = 'server_points-desc', rows = {}, loading = nil }
 local savedPlace
@@ -82,6 +83,11 @@ local function center()
     local height = math.min(540, root:getHeight() - bar:getHeight() - 60)
     win:setSize({ width = width, height = height })
     win:setPosition({ x = math.floor((root:getWidth() - width) / 2), y = math.floor((root:getHeight() - bar:getHeight() - 24 - height) / 2) })
+    if chars then
+        local h = math.min(420, root:getHeight() - 40)
+        chars:setHeight(h)
+        chars:setPosition({ x = math.floor((root:getWidth() - chars:getWidth()) / 2), y = math.floor((root:getHeight() - h) / 2) })
+    end
 end
 
 -- Login + button bar (+ an open window) together.
@@ -344,8 +350,171 @@ local function openForge()
     end
 end
 
+-- ------------------------------------------------------------ character list
+-- The client's character window stays hidden; this one shows its rows and
+-- drives it (select, Play, Back, auto reconnect).
+local function characterList()
+    return modules.client_entergame and CharacterList
+end
+
+local charRows = {}
+local function selectRow(row)
+    for _, other in ipairs(charRows) do other:setOn(other == row) end
+    if row then
+        chars.selected = row
+        chars.list:ensureChildVisible(row)
+        local CL = characterList()
+        if CL and CL.selectCharacter then CL.selectCharacter(row.source) end
+    end
+end
+
+local function playSelected()
+    local CL = characterList()
+    if not CL or not chars.selected then return end
+    CL.selectCharacter(chars.selected.source)
+    CL.doLogin()
+end
+
+local function reconnectText(on)
+    chars.reconnect:setText(tr('Auto reconnect') .. ': ' .. (on and tr('On') or tr('Off')))
+    chars.reconnect:setOn(on)
+end
+
+local function fillChars()
+    local CL = characterList()
+    if not CL or not CL.getCharacterWidgets then return end
+    chars.list:destroyChildren()
+    charRows = {}
+    chars.selected = nil
+    local focused
+    local window = CL.getWindow and CL.getWindow()
+    local hiddenList = window and window:getChildById('characters')
+    focused = hiddenList and hiddenList:getFocusedChild()
+    for _, source in ipairs(CL.getCharacterWidgets()) do
+        local info = source.characterInfo or {}
+        local row = g_ui.createWidget('LauncherCharRow', chars.list)
+        row.source = source
+        row.name:setText(tostring(source.characterName or info.name or ''))
+        local details = {}
+        if info.level then details[#details + 1] = tr('Level') .. ' ' .. tostring(info.level) end
+        if info.vocation and tostring(info.vocation) ~= '' then details[#details + 1] = tostring(info.vocation) end
+        row.info:setText(table.concat(details, '  ·  '))
+        row.world:setText(tostring(source.worldName or info.worldName or ''))
+        if info.outfitid and tonumber(info.outfitid) and tonumber(info.outfitid) > 0 then
+            row.outfit:setOutfit({
+                type = info.outfitid, head = info.headcolor or 0, body = info.torsocolor or 0,
+                legs = info.legscolor or 0, feet = info.detailcolor or 0, addons = info.addonsflags or 0,
+            })
+        else
+            row.outfit:setWidth(0)
+            row.name:setMarginLeft(10)
+        end
+        row.onClick = function() selectRow(row) return true end
+        row.onDoubleClick = function() selectRow(row) playSelected() return true end
+        charRows[#charRows + 1] = row
+        if source == focused then chars.selected = row end
+    end
+    selectRow(chars.selected or charRows[1])
+    chars.account:setText(CL.getAccountText and CL.getAccountText() or '')
+    reconnectText(g_settings.getBoolean('autoReconnect', false))
+end
+
+local function showChars()
+    local CL = characterList()
+    if not chars or not CL then return end
+    local window = CL.getWindow and CL.getWindow()
+    if window then window:hide() end
+    if g_game.isOnline() then return end
+    showStart(false)
+    fillChars()
+    center()
+    chars:show() chars:raise() chars:focus()
+end
+
+local function hideChars()
+    if chars and chars:isVisible() then chars:hide() end
+end
+
+local function moveSelection(step)
+    if #charRows == 0 then return end
+    local index = 1
+    for i, row in ipairs(charRows) do if row == chars.selected then index = i end end
+    index = math.max(1, math.min(#charRows, index + step))
+    selectRow(charRows[index])
+end
+
+-- ------------------------------------------------------------ message boxes
+-- Boxes before the game (connecting, character list loading, errors) get
+-- the launcher look; a box with only "Cancel" shows a moving bar.
+local savedDisplay
+local function skinButton(button)
+    button:setImageSource('')
+    button:setFont('verdana-11px-rounded')
+    button:setColor('#dfe8f3')
+    button:setBorderWidth(1)
+    button:setWidth(math.max(button:getWidth(), 90))
+    button:setHeight(26)
+    local function paint()
+        if button:isDestroyed() then return end
+        local hover = button:isHovered()
+        button:setBackgroundColor(hover and '#21395a' or '#182638')
+        button:setBorderColor(hover and '#4a86c0' or '#2f4a6a')
+    end
+    paint()
+    connect(button, { onHoverChange = paint, onStyleApply = function() addEvent(paint) end })
+end
+
+local function skinBox(box, buttons)
+    if not box or box:isDestroyed() then return end
+    box:setImageSource('')
+    box:setBackgroundColor('#121925f8')
+    box:setBorderWidth(1)
+    box:setBorderColor('#2b3a4d')
+    local title = box:getChildById('title')
+    if title then
+        title:setOpacity(1) title:setColor('#ffffff') title:setFont('verdana-11px-rounded')
+        title:setTextAlign(AlignTopLeft) title:setMarginLeft(15) title:setMarginTop(10)
+        title:setText(tostring(title:getText() or ''):upper())
+    end
+    local content = box:getChildById('content')
+    if content then content:setColor('#b9c4d2') end
+    local separator = box:getChildById('messageBoxSeparator')
+    if separator then separator:setImageSource('') separator:setBackgroundColor('#2b3a4d') separator:setHeight(1) end
+    local holder = box:getChildById('holder')
+    if holder then for _, button in ipairs(holder:getChildren()) do skinButton(button) end end
+    box:setHeight(box:getHeight() + 6)
+    local onlyCancel = #buttons == 1 and tostring(buttons[1].text or ''):lower() == 'cancel'
+    if onlyCancel and content then
+        local track = g_ui.createWidget('UIWidget', box)
+        track:setId('loadingTrack')
+        track:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        track:addAnchor(AnchorRight, 'parent', AnchorRight)
+        track:addAnchor(AnchorTop, 'content', AnchorBottom)
+        track:setMarginLeft(15) track:setMarginRight(15) track:setMarginTop(4)
+        track:setHeight(3)
+        track:setBackgroundColor('#1a2330')
+        track:setPhantom(true)
+        local fill = g_ui.createWidget('UIWidget', track)
+        fill:addAnchor(AnchorTop, 'parent', AnchorTop)
+        fill:addAnchor(AnchorBottom, 'parent', AnchorBottom)
+        fill:addAnchor(AnchorLeft, 'parent', AnchorLeft)
+        fill:setWidth(60)
+        fill:setBackgroundColor('#4a9ee8')
+        fill:setPhantom(true)
+        local step = 0
+        local event
+        event = cycleEvent(function()
+            if fill:isDestroyed() then removeEvent(event) return end
+            step = step + 1
+            local span = math.max(1, track:getWidth() + 60)
+            fill:setMarginLeft((step * 6) % span - 60)
+        end, 30)
+        connect(box, { onDestroy = function() removeEvent(event) end })
+    end
+end
+
 -- ------------------------------------------------------------ module
-local function onGameStart() showStart(false) end
+local function onGameStart() showStart(false) hideChars() end
 -- After the game the client shows the character list (launcher stays
 -- hidden) or its login window (placeLogin brings the launcher back).
 local function onGameEnd() end
@@ -356,8 +525,9 @@ function init()
     card = g_ui.createWidget('LauncherLogin', root) card:setId('launcherLogin')
     bar = g_ui.createWidget('LauncherBar', root) bar:setId('launcherBar')
     win = g_ui.createWidget('LauncherWindow', root) win:setId('launcherWindow') win:hide()
+    chars = g_ui.createWidget('LauncherChars', root) chars:setId('launcherCharacters') chars:hide()
     -- Above the background picture, below every other window.
-    win:lower() bar:lower() card:lower()
+    chars:lower() win:lower() bar:lower() card:lower()
     local background = root:getChildById('background')
     if background then background:lower() end
     center()
@@ -389,7 +559,46 @@ function init()
     bar.servers.onClick = function() setTab(tab == 'servers' and win:isVisible() and 'play' or 'servers') end
     bar.forge.onClick = function() setTab(tab == 'forge' and win:isVisible() and 'play' or 'forge') end
     bar.accounts.onClick = function() setTab(tab == 'accounts' and win:isVisible() and 'play' or 'accounts') end
+    bar.settings.onClick = function()
+        local options = modules.client_options
+        if options and options.show then options.show() end
+    end
     win.close.onClick = function() setTab('play') end
+
+    -- Character list.
+    chars.play.onClick = playSelected
+    chars.back.onClick = function()
+        local CL = characterList()
+        hideChars()
+        if CL then CL.hide(true) end
+    end
+    chars.reconnect.onClick = function()
+        local CL = characterList()
+        if CL and CL.toggleAutoReconnect then reconnectText(CL.toggleAutoReconnect()) end
+    end
+    chars.onKeyPress = function(_, keyCode)
+        if keyCode == KeyEnter or keyCode == KeyReturn then playSelected() return true end
+        if keyCode == KeyEscape then chars.back.onClick() return true end
+        if keyCode == KeyUp then moveSelection(-1) return true end
+        if keyCode == KeyDown then moveSelection(1) return true end
+        return false
+    end
+    if CharacterList then
+        CharacterList.onShown = showChars
+        CharacterList.onHidden = hideChars
+        CharacterList.customVisible = function() return chars ~= nil and chars:isVisible() end
+        if CharacterList.getWindow and CharacterList.getWindow() and CharacterList.getWindow():isVisible() then showChars() end
+    end
+
+    -- Message boxes before the game.
+    if UIMessageBox and UIMessageBox.display then
+        savedDisplay = UIMessageBox.display
+        UIMessageBox.display = function(title, message, buttons, ...)
+            local box = savedDisplay(title, message, buttons, ...)
+            if not g_game.isOnline() and chars then pcall(skinBox, box, buttons or {}) end
+            return box
+        end
+    end
     win.onEscape = function() setTab('play') end
 
     local box = win.content.servers
@@ -437,6 +646,8 @@ function terminate()
     disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     local EG = entergame()
     if EG and savedPlace then EG.placeUnderLogo = savedPlace end
-    card:destroy() bar:destroy() win:destroy()
-    card, bar, win = nil, nil, nil
+    if savedDisplay then UIMessageBox.display = savedDisplay savedDisplay = nil end
+    if CharacterList then CharacterList.onShown = nil CharacterList.onHidden = nil CharacterList.customVisible = nil end
+    card:destroy() bar:destroy() win:destroy() chars:destroy()
+    card, bar, win, chars = nil, nil, nil, nil
 end
