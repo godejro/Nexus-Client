@@ -1,0 +1,408 @@
+ForgeBox < UIWidget
+  background-color: #0e1520
+  border-width: 1
+  border-color: #223042
+  padding: 10
+
+ForgeCaption < Label
+  font: verdana-11px-rounded
+  color: #6f8299
+  text-auto-resize: true
+
+ForgeTab < LauncherButton
+  size: 140 28
+
+ForgeDataRow < UIWidget
+  height: 22
+  background-color: alpha
+  $hover:
+    background-color: #172131
+  Label
+    id: kind
+    anchors.left: parent.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    width: 170
+    color: #c9d6e6
+    phantom: true
+  Label
+    id: value
+    anchors.left: kind.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 330
+    color: #ffffff
+    phantom: true
+  Label
+    id: priority
+    anchors.left: value.right
+    anchors.verticalCenter: parent.verticalCenter
+    width: 70
+    color: #8fa3ba
+    phantom: true
+  Label
+    id: source
+    anchors.left: priority.right
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    color: #8fa3ba
+    phantom: true
+
+ForgeProfileRow < UIWidget
+  height: 44
+  background-color: #141b25
+  border-width: 1
+  border-color: #223042
+  margin-bottom: 4
+  Label
+    id: name
+    anchors.left: parent.left
+    anchors.top: parent.top
+    margin-left: 10
+    margin-top: 6
+    width: 300
+    font: verdana-11px-rounded
+    color: #ffffff
+  Label
+    id: info
+    anchors.left: name.left
+    anchors.top: name.bottom
+    margin-top: 3
+    width: 420
+    color: #8fa3ba
+  LauncherButton
+    id: action
+    anchors.right: parent.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 8
+    size: 90 26
+  LauncherButton
+    id: check
+    anchors.right: action.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    size: 90 26
+    !text: tr('Sprawdz')
+
+ForgeWindow < UIWidget
+  size: 900 600
+  background-color: #0e131af4
+  border-width: 1
+  border-color: #2b3a4d
+  padding: 14
+  focusable: true
+
+  Label
+    id: title
+    anchors.top: parent.top
+    anchors.left: parent.left
+    font: verdana-11px-rounded
+    color: #ffffff
+    !text: tr('SERVER FORGE')
+  LauncherButton
+    id: close
+    anchors.top: parent.top
+    anchors.right: parent.right
+    size: 24 22
+    text: X
+
+  ForgeCaption
+    id: rootLabel
+    anchors.top: title.bottom
+    anchors.left: parent.left
+    margin-top: 12
+    !text: tr('Katalog klienta')
+  Label
+    id: root
+    anchors.left: rootLabel.right
+    anchors.right: parent.right
+    anchors.verticalCenter: rootLabel.verticalCenter
+    margin-left: 10
+    color: #c9d6e6
+
+  ForgeTab
+    id: tabAnalysis
+    anchors.top: rootLabel.bottom
+    anchors.left: parent.left
+    margin-top: 12
+    !text: tr('Analiza klienta')
+  ForgeTab
+    id: tabProfiles
+    anchors.top: tabAnalysis.top
+    anchors.left: tabAnalysis.right
+    margin-left: 4
+    !text: tr('Profile serwerow')
+  ForgeTab
+    id: tabReport
+    anchors.top: tabAnalysis.top
+    anchors.left: tabProfiles.right
+    margin-left: 4
+    !text: tr('Raport')
+  ForgeTab
+    id: tabBackups
+    anchors.top: tabAnalysis.top
+    anchors.left: tabReport.right
+    margin-left: 4
+    !text: tr('Kopie zapasowe')
+
+  UIWidget
+    id: progressTrack
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    margin-bottom: 4
+    size: 520 6
+    background-color: #1a2330
+    UIWidget
+      id: fill
+      anchors.top: parent.top
+      anchors.bottom: parent.bottom
+      anchors.left: parent.left
+      width: 0
+      background-color: #2fb5a0
+  Label
+    id: status
+    anchors.left: progressTrack.right
+    anchors.right: parent.right
+    anchors.verticalCenter: progressTrack.verticalCenter
+    margin-left: 12
+    color: #8fa3ba
+    !text: tr('Gotowy')
+
+  UIWidget
+    id: pages
+    anchors.top: tabAnalysis.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: progressTrack.top
+    margin-top: 12
+    margin-bottom: 12
+
+    UIWidget
+      id: analysis
+      anchors.fill: parent
+
+      ForgeBox
+        id: sourceBox
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 82
+        ForgeCaption
+          id: sourceLabel
+          anchors.top: parent.top
+          anchors.left: parent.left
+          !text: tr('Folder klienta serwera')
+        LauncherButton
+          id: add
+          anchors.top: sourceLabel.bottom
+          anchors.right: parent.right
+          margin-top: 6
+          size: 150 28
+          !text: tr('Dodaj serwer')
+        LauncherButton
+          id: analyze
+          anchors.top: add.top
+          anchors.right: add.left
+          margin-right: 6
+          size: 130 28
+          !text: tr('Analizuj klienta')
+        LauncherButton
+          id: pick
+          anchors.top: add.top
+          anchors.right: analyze.left
+          margin-right: 6
+          size: 80 28
+          !text: tr('Wybierz')
+        LauncherEdit
+          id: source
+          anchors.top: add.top
+          anchors.left: parent.left
+          anchors.right: pick.left
+          margin-right: 6
+          height: 28
+        CheckBox
+          id: runtime
+          anchors.top: source.bottom
+          anchors.left: parent.left
+          margin-top: 8
+          width: 360
+          !text: tr('Odczytaj uruchomiony klient serwera (RSA, proxy, wersja)')
+        CheckBox
+          id: localMods
+          anchors.top: source.bottom
+          anchors.left: runtime.right
+          margin-top: 8
+          margin-left: 20
+          width: 320
+          !text: tr('Import lokalnych modyfikacji assets')
+
+      ForgeBox
+        id: classBox
+        anchors.top: sourceBox.bottom
+        anchors.left: parent.left
+        margin-top: 10
+        size: 430 64
+        ForgeCaption
+          id: caption
+          anchors.top: parent.top
+          anchors.left: parent.left
+          !text: tr('KLASYFIKACJA')
+        Label
+          id: value
+          anchors.top: caption.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 8
+          font: verdana-11px-rounded
+          color: #ffffff
+          !text: tr('Brak analizy')
+      ForgeBox
+        id: matchBox
+        anchors.top: classBox.top
+        anchors.left: classBox.right
+        anchors.right: parent.right
+        margin-left: 10
+        height: 64
+        ForgeCaption
+          id: caption
+          anchors.top: parent.top
+          anchors.left: parent.left
+          !text: tr('ZGODNOSC PROFILU')
+        Label
+          id: value
+          anchors.top: caption.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 8
+          font: verdana-11px-rounded
+          color: #2fb5a0
+          text: --
+
+      ForgeBox
+        id: dataBox
+        anchors.top: classBox.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        margin-top: 10
+        ForgeCaption
+          id: caption
+          anchors.top: parent.top
+          anchors.left: parent.left
+          !text: tr('Wykryte dane')
+        Label
+          id: header
+          anchors.top: caption.bottom
+          anchors.left: parent.left
+          anchors.right: parent.right
+          margin-top: 8
+          height: 18
+          background-color: #172131
+          color: #8fa3ba
+          text-offset: 6 0
+          !text: tr('Typ                                          Wartosc                                                                           Pewnosc       Zrodlo')
+        LauncherScrollBar
+          id: listScroll
+          anchors.top: header.bottom
+          anchors.bottom: parent.bottom
+          anchors.right: parent.right
+          margin-top: 4
+          step: 22
+        ScrollablePanel
+          id: list
+          anchors.top: header.bottom
+          anchors.left: parent.left
+          anchors.right: listScroll.left
+          anchors.bottom: parent.bottom
+          margin-top: 4
+          margin-right: 4
+          vertical-scrollbar: listScroll
+          layout:
+            type: verticalBox
+
+    UIWidget
+      id: profiles
+      anchors.fill: parent
+      visible: false
+      ForgeCaption
+        id: caption
+        anchors.top: parent.top
+        anchors.left: parent.left
+        !text: tr('Serwery w kliencie. "Sprawdz" sprawdza profil tak jak klient przy ladowaniu.')
+      LauncherScrollBar
+        id: listScroll
+        anchors.top: caption.bottom
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin-top: 8
+        step: 48
+      ScrollablePanel
+        id: list
+        anchors.top: caption.bottom
+        anchors.left: parent.left
+        anchors.right: listScroll.left
+        anchors.bottom: parent.bottom
+        margin-top: 8
+        margin-right: 4
+        vertical-scrollbar: listScroll
+        layout:
+          type: verticalBox
+
+    UIWidget
+      id: report
+      anchors.fill: parent
+      visible: false
+      LauncherScrollBar
+        id: textScroll
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        step: 40
+      ScrollablePanel
+        id: textPanel
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: textScroll.left
+        anchors.bottom: parent.bottom
+        margin-right: 4
+        vertical-scrollbar: textScroll
+        background-color: #0b1119
+        border-width: 1
+        border-color: #223042
+        padding: 8
+        layout:
+          type: verticalBox
+          fit-children: true
+        Label
+          id: text
+          text-wrap: true
+          text-auto-resize: true
+          color: #c9d6e6
+          !text: tr('Brak raportu.')
+
+    UIWidget
+      id: backups
+      anchors.fill: parent
+      visible: false
+      ForgeCaption
+        id: caption
+        anchors.top: parent.top
+        anchors.left: parent.left
+        !text: tr('Kazdy import robi kopie zmienianych plikow. "Przywroc" cofa import (od najnowszego).')
+      LauncherScrollBar
+        id: listScroll
+        anchors.top: caption.bottom
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        margin-top: 8
+        step: 48
+      ScrollablePanel
+        id: list
+        anchors.top: caption.bottom
+        anchors.left: parent.left
+        anchors.right: listScroll.left
+        anchors.bottom: parent.bottom
+        margin-top: 8
+        margin-right: 4
+        vertical-scrollbar: listScroll
+        layout:
+          type: verticalBox

@@ -1,0 +1,13 @@
+Module
+  name: client_serverforge
+  description: Server Forge: adds a server from the folder of its own client
+  author: Claude
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1110
+  dependencies:
+    - client_profiles
+    - client_launcher
+  scripts: [ forge_core, serverforge ]
+  @onLoad: init()
+  @onUnload: terminate()

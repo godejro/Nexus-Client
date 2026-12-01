@@ -674,6 +674,15 @@ local function skinBox(box, buttons)
     end
 end
 
+-- Called by Server Forge after a server was added / restored.
+function refreshServers(selectId)
+    if not card then return end
+    fillServerBox()
+    local manager = profiles()
+    local profile = selectId and manager and manager.getProfile(selectId)
+    if profile then selectProfile(profile) end
+end
+
 -- ------------------------------------------------------------ module
 local function onGameStart() showStart(false) hideChars() hideWeb(true) end
 -- After the game the client shows the character list (launcher stays
@@ -717,8 +726,23 @@ function init()
     card.email.onKeyPress = enterLogs
     card.password.onKeyPress = enterLogs
 
-    bar.servers.onClick = function() setTab(tab == 'servers' and win:isVisible() and 'play' or 'servers') end
-    bar.forge.onClick = function() setTab(tab == 'forge' and win:isVisible() and 'play' or 'forge') end
+    bar.servers.onClick = function()
+        local forgeModule = modules.client_serverforge
+        if forgeModule and forgeModule.hide then forgeModule.hide() bar.forge:setOn(false) end
+        setTab(tab == 'servers' and win:isVisible() and 'play' or 'servers')
+    end
+    -- Server Forge: its own window (adds servers from their clients); the
+    -- old profile list is used only if that module is missing.
+    bar.forge.onClick = function()
+        local forgeModule = modules.client_serverforge
+        if forgeModule and forgeModule.toggle and g_forge then
+            if win:isVisible() then setTab('play') end
+            forgeModule.toggle()
+            bar.forge:setOn(forgeModule.isVisible and forgeModule.isVisible())
+        else
+            setTab(tab == 'forge' and win:isVisible() and 'play' or 'forge')
+        end
+    end
     bar.settings.onClick = function()
         local options = modules.client_options
         if not options then return end
