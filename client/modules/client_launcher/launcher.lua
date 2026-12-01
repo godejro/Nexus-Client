@@ -337,8 +337,12 @@ end
 -- Account Maker windows. Without it the client's own list / the system
 -- browser are used.
 local web = { from = nil, home = nil, event = nil }
+local browserState
 local function browserReady()
-    return g_browser ~= nil and g_browser.isAvailable ~= nil and g_browser.isAvailable()
+    if browserState == nil then
+        browserState = g_browser ~= nil and g_browser.isAvailable ~= nil and g_browser.isAvailable() or false
+    end
+    return browserState
 end
 
 local function viewRect()
@@ -376,8 +380,9 @@ end
 
 hideWeb = function(close)
     if web.event then removeEvent(web.event) web.event = nil end
-    if browserReady() then
-        if close then g_browser.close() else g_browser.hide() end
+    -- The browser is touched only after it was opened in this session.
+    if web.opened then
+        if close then g_browser.close() web.opened = nil else g_browser.hide() end
     end
     if win and not win:isDestroyed() then win.content.web:hide() end
 end
@@ -396,6 +401,7 @@ showWeb = function(url, from, home)
     scheduleEvent(function()
         if not box:isVisible() then return end
         local x, y, w, h = viewRect()
+        web.opened = true
         g_browser.open(url, x, y, w, h)
     end, 40)
     if web.event then removeEvent(web.event) end
