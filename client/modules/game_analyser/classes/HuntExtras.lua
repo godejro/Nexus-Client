@@ -155,6 +155,18 @@ local function parseEntry(entry)
   return found, 1, resolved or name
 end
 
+-- Items of a loot text ("57 gold coins, a hand axe"): { {id, count, name}, ... }.
+-- Used by client_alerts for valuable drops.
+function HuntFallback.parseList(list)
+  local result = {}
+  if type(list) ~= 'string' or list == '' or list:lower() == 'nothing' then return result end
+  for entry in (list .. ','):gmatch('(.-),') do
+    local id, count, name = parseEntry(entry)
+    if id and count and count > 0 then result[#result + 1] = { id = id, count = count, name = name } end
+  end
+  return result
+end
+
 local function feedLoot(monster, list)
   if HuntFallback.nativeLoot then return end
   if not HuntFallback.nativeKill and HuntingAnalyser and HuntingAnalyser.addMonsterKilled and monster ~= '' then

@@ -146,7 +146,9 @@ function destroyOptionsModule()
     end
 end
 
-function onScreenShot(type)
+function onScreenShot(player, kind)
+    -- Connected to LocalPlayer: the first argument is the player.
+    local type = tonumber(kind) or tonumber(player)
     if not optionPanel or not optionPanel.Opciones3.enableScreenshots:isChecked() then
         return
     end

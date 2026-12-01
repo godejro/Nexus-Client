@@ -57,13 +57,16 @@ end
 -- ---------------------------------------------------------------- notify
 local function characterTitle()
     local player = g_game.isOnline() and g_game.getLocalPlayer()
-    if not player then return 'Nexus Client' end
+    if not player then return g_app.getName() end
     local world = g_game.getWorldName and g_game.getWorldName() or ''
     return player:getName() .. (world ~= '' and (' · ' .. world) or '')
 end
 
 -- kind: 'pm', 'player', 'gm', 'lowhp', 'death', 'disconnect', 'reconnect', 'stuck'.
 function notify(kind, text, force)
+    -- Phone / Discord (client_alerts) has its own switches and cooldown.
+    local alerts = modules.client_alerts
+    if alerts and alerts.remote then pcall(alerts.remote, kind, characterTitle(), text) end
     if not supported() or not settings.notify then return false end
     if kind and settings['n_' .. kind] == false then return false end
     if settings.background and not force and g_window.hasFocus() and not g_window.isInTray() then return false end

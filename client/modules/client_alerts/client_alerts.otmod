@@ -1,0 +1,11 @@
+Module
+  name: client_alerts
+  description: Alerts on the phone or Discord, low mana/capacity alerts and automatic screenshots on all servers
+  author: CWELBOT
+  autoload: true
+  autoload-priority: 1001
+  sandboxed: true
+  dependencies: [ client_options ]
+  scripts: [ alerts ]
+  @onLoad: init()
+  @onUnload: terminate()

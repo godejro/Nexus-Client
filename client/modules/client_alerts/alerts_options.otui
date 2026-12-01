@@ -1,0 +1,393 @@
+UIWidget
+  anchors.fill: parent
+  visible: false
+  ScrollablePanel
+    id: content
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: contentScroll.left
+    anchors.bottom: parent.bottom
+    margin-right: 4
+    vertical-scrollbar: contentScroll
+    Label
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: parent.top
+      margin-top: 0
+      text-offset: 4 0
+      color: #e0c060
+      !text: tr('Phone / Discord')
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: remote
+        !text: tr('Send alerts to the phone or Discord')
+        !tooltip: tr('Sends the alerts chosen below to a Discord channel (webhook) or to the ntfy app on your phone.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      TextEdit
+        id: url
+        anchors.left: parent.left
+        anchors.right: test.left
+        anchors.verticalCenter: parent.verticalCenter
+        margin-left: 3
+        margin-right: 4
+        height: 18
+        !tooltip: tr('Discord: channel settings > Integrations > Webhooks > Copy webhook URL. Phone: install ntfy and paste https://ntfy.sh/<your own secret topic name>.')
+        @onTextChange: modules.client_alerts.setUrl(self:getText())
+      QtButton
+        id: test
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 3
+        size: 60 18
+        !text: tr('Test')
+        @onClick: modules.client_alerts.sendTest()
+    Label
+      id: urlHint
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 2
+      height: 14
+      text-offset: 6 0
+      color: #8a8a8a
+      !text: tr('Discord webhook URL or https://ntfy.sh/your-topic')
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: away
+        !text: tr('Only when the client is minimized or in the background')
+        !tooltip: tr('No alerts while you are looking at the client.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: r_pm
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Private message')
+        !tooltip: tr('A player writes to you.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: r_death
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Death')
+        !tooltip: tr('Your character died.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: r_player
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Player on screen')
+        !tooltip: tr('A player outside your party, guild and VIP list.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: r_gm
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('GM on screen')
+        !tooltip: tr('A gamemaster on screen.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: r_lowhp
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Low health')
+        !tooltip: tr('Health below the value set in Tray.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: r_lowmana
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Low mana')
+        !tooltip: tr('Mana below the value set below.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: r_lowcap
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Low capacity')
+        !tooltip: tr('Free capacity below the value set below.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: r_stuck
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Bot is standing still')
+        !tooltip: tr('CaveBot is on but the character does not move.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: r_disconnect
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Disconnected')
+        !tooltip: tr('The connection to the server was lost.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: r_reconnect
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Reconnected')
+        !tooltip: tr('Back in game after a disconnect.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: r_levelup
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Level up')
+        !tooltip: tr('You reached a new level.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: r_drop
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Valuable drop')
+        !tooltip: tr('A drop worth at least the value set below.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    Label
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 10
+      text-offset: 4 0
+      color: #e0c060
+      !text: tr('Low mana and capacity (while minimized)')
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      Label
+        id: lowmanaLabel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-offset: 18 0
+        width: 230
+        color: #c0c0c0ff
+      HorizontalQtScrollBar
+        id: lowmana
+        step: 1
+        minimum: 5
+        maximum: 90
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 3
+        width: 174
+        @onValueChange: modules.client_alerts.setNumber(self:getId(), self:getValue())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      Label
+        id: lowcapLabel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-offset: 18 0
+        width: 230
+        color: #c0c0c0ff
+      HorizontalQtScrollBar
+        id: lowcap
+        step: 10
+        minimum: 0
+        maximum: 2000
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 3
+        width: 174
+        @onValueChange: modules.client_alerts.setNumber(self:getId(), self:getValue())
+    Label
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 10
+      text-offset: 4 0
+      color: #e0c060
+      !text: tr('Automatic screenshots (all servers)')
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: shots
+        !text: tr('Take screenshots automatically')
+        !tooltip: tr('Saved in the auto_screenshots folder of the client settings. Not taken while the client is hidden in the tray.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: s_levelup
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Level up')
+        !tooltip: tr('When you reach a new level.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: s_death
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Death')
+        !tooltip: tr('When your character dies.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: s_boss
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Boss kill')
+        !tooltip: tr('When a named creature (boss) dies and drops loot.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: s_drop
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Valuable drop')
+        !tooltip: tr('A drop worth at least the value set below.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      OptionCheckBox
+        id: s_skill
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Skill up')
+        !tooltip: tr('When a skill or magic level goes up.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+      OptionCheckBox
+        id: s_pk
+        anchors.left: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        width: 190
+        !text: tr('Player kill')
+        !tooltip: tr('When you kill a player.')
+        @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      Label
+        id: dropValueLabel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-offset: 18 0
+        width: 230
+        color: #c0c0c0ff
+      HorizontalQtScrollBar
+        id: dropValue
+        step: 1000
+        minimum: 1000
+        maximum: 1000000
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 3
+        width: 174
+        @onValueChange: modules.client_alerts.setNumber(self:getId(), self:getValue())
+    QtButton
+      id: openFolder
+      anchors.left: parent.left
+      anchors.top: prev.bottom
+      margin-top: 8
+      size: 160 20
+      !text: tr('Open screenshots folder')
+      @onClick: modules.client_alerts.openFolder()
+    Label
+      id: status
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 8
+      height: 16
+      text-offset: 4 0
+      color: #a0a0a0
+  VerticalQtScrollBar
+    id: contentScroll
+    anchors.top: parent.top
+    anchors.bottom: parent.bottom
+    anchors.right: parent.right
+    step: 26
+    pixels-scroll: true
