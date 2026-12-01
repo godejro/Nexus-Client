@@ -75,6 +75,8 @@ function init()
     installedLocales = {}
 
     installLocales('/locales')
+    -- Languages shipped with the client (English, Polski).
+    installLocales('/client_locales/locales')
 
     local userLocaleName = g_settings.get('locale', 'false')
     -- A language set by a server (not chosen by the player) goes back to English.

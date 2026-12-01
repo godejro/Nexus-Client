@@ -82,10 +82,11 @@ UIWidget
       height: 22
       margin-top: 7
       OptionScaleScroll
-        id: hudScale
+        id: uiScale
         anchors.fill: parent
+        !tooltip: tr('Makes all windows, panels and texts bigger, for large or high resolution screens.')
         &minimumScrollValue: 1
-        &maximumScrollValue: 5
+        &maximumScrollValue: 13
         &scrollSize: 21
   
     SmallReversedQtPanel

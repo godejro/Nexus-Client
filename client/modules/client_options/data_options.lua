@@ -500,23 +500,54 @@ return {
             g_app.setLoadingAsyncTexture(value)
         end
     },
+    -- Old 1x/1.5x/2x HUD scale; kept for the mobile zoom buttons only. On PC
+    -- the finer UI scale below is used (an old value is taken over once).
     hudScale                          = {
         event = nil,
         value = g_platform.isMobile() and 2 or 0,
         action = function(value, options, controller, panels, extraWidgets)
+            if not g_platform.isMobile() then return end
             value = value / 2
-
             if options.hudScale.event ~= nil then
                 removeEvent(options.hudScale.event)
             end
-
             options.hudScale.event = scheduleEvent(function()
                 g_app.setHUDScale(math.max(value + 0.5, 1))
                 options.hudScale.event = nil
             end, 250)
-
-            local hudWidget = panels.interfaceHUD:recursiveGetChildById('hudScale')
-            hudWidget:setText(string.format('HUD Scale: %sx', math.max(value + 0.5, 1)))
+        end
+    },
+    -- Size of the whole interface (windows, panels, texts), in finer steps.
+    uiScale                           = {
+        event = nil,
+        steps = { 1.0, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.75, 2.0, 2.25, 2.5, 3.0 },
+        value = 1,
+        -- A missing setting reads as 0: then the old HUD scale is taken over.
+        migrated = (function()
+            if g_platform.isMobile() or not g_settings.exists('hudScale') then return 1 end
+            local old = math.max((tonumber(g_settings.getNumber('hudScale')) or 0) / 2 + 0.5, 1)
+            local best = 1
+            for i, step in ipairs({ 1.0, 1.1, 1.2, 1.25, 1.3, 1.4, 1.5, 1.6, 1.75, 2.0, 2.25, 2.5, 3.0 }) do
+                if math.abs(step - old) < 0.001 then best = i end
+            end
+            return best
+        end)(),
+        action = function(value, options, controller, panels, extraWidgets)
+            if g_platform.isMobile() then return end
+            local steps = options.uiScale.steps
+            local index = math.floor(tonumber(value) or 0)
+            if index < 1 then index = options.uiScale.migrated or 1 end
+            local scale = steps[math.max(1, math.min(#steps, index))]
+            if options.uiScale.event ~= nil then
+                removeEvent(options.uiScale.event)
+            end
+            -- Applied a moment after the slider stops, so it does not jump while dragging.
+            options.uiScale.event = scheduleEvent(function()
+                g_app.setHUDScale(scale)
+                options.uiScale.event = nil
+            end, 400)
+            local widget = panels.interfaceHUD and panels.interfaceHUD:recursiveGetChildById('uiScale')
+            if widget then widget:setText(tr('Interface scale') .. string.format(': %d%%', math.floor(scale * 100 + 0.5))) end
         end
     },
     creatureInformationScale          = {
