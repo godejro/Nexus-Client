@@ -66,7 +66,9 @@ function init()
     end
 
     if musicChannel then
-        g_sounds.preload(musicFilename)
+        -- A missing startup sound must not stop the client from starting.
+        local ok, err = pcall(g_sounds.preload, musicFilename)
+        if not ok then g_logger.warning('Startup music not loaded: ' .. tostring(err)) end
     end
 end
 
