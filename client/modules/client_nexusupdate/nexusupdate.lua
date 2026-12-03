@@ -334,7 +334,9 @@ end
 -- A version installed from the Versions list is pinned in
 -- updater/pinned-version.txt: the automatic check leaves it alone until the
 -- player checks for updates manually or changes the channel.
-local STABLE_DELAY=24*3600
+-- Every release goes to players at once (no waiting period). A bad release
+-- is stopped by adding its tag to "blocked" in channels.json.
+local STABLE_DELAY=0
 local function validTag(tag) return type(tag)=='string' and tag:match('^v?%d+%.%d+%.%d+%.%d+$')~=nil end
 local function plainTag(tag) return tostring(tag or ''):gsub('^v','') end
 local function channel()
