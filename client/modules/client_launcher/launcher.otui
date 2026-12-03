@@ -287,7 +287,7 @@ LauncherBarButton < LauncherButton
   size: 120 30
 
 LauncherBar < UIWidget
-  size: 384 42
+  size: 510 42
   background-color: #0e131acc
   border-width: 1
   border-color: #2b3a4d
@@ -310,6 +310,12 @@ LauncherBar < UIWidget
     anchors.verticalCenter: parent.verticalCenter
     margin-left: 6
     !text: tr('Client Settings')
+  LauncherBarButton
+    id: updates
+    anchors.left: settings.right
+    anchors.verticalCenter: parent.verticalCenter
+    margin-left: 6
+    !text: tr('Updates')
 
 LauncherWindow < UIWidget
   size: 820 540

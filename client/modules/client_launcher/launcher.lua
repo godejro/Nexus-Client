@@ -878,6 +878,15 @@ function init()
         elseif options.toggle then options.toggle()
         elseif options.show then options.show() end
     end
+    -- Updates: the update window with "Check for updates" / versions (the
+    -- client's top menu with its own button is hidden on this screen).
+    bar.updates.onClick = function()
+        local updater = modules.client_nexusupdate
+        if not updater or not updater.show then return end
+        if win:isVisible() then setTab('play') end
+        updater.show()
+        if updater.check and not (updater.isBusy and updater.isBusy()) then updater.check(false) end
+    end
     win.close.onClick = function() setTab('play') end
 
     -- Character list.
