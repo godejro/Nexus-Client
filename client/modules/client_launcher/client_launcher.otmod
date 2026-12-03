@@ -1,7 +1,7 @@
 Module
   name: client_launcher
   description: Launcher: Play, Servers (otservlist.org), Server Forge, Accounts
-  author: Claude
+  author: Nexus
   sandboxed: true
   autoload: true
   autoload-priority: 1100

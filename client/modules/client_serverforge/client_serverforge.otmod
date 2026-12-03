@@ -1,7 +1,7 @@
 Module
   name: client_serverforge
   description: Server Forge: adds a server from the folder of its own client
-  author: Claude
+  author: Nexus
   sandboxed: true
   autoload: false
   autoload-priority: 1110
