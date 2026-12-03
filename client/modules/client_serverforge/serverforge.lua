@@ -87,6 +87,16 @@ local function reportText(detection, extra)
         end
         out[#out + 1] = line
     end
+    -- Every report is also kept in profile-reports/, so new servers can be
+    -- studied later (what the client looked like, why it was blocked).
+    pcall(function()
+        local name = detection and detection.values and detection.values.host
+            or (detection and Forge.P.name(tostring(detection.source or ''))) or 'forge'
+        name = tostring(name):gsub('[^%w%._%-]', '_')
+        local path = Forge.P.join(Forge.root(), 'profile-reports', 'forge_' .. name .. '_' .. os.date('%Y%m%d_%H%M%S') .. '.txt')
+        g_forge.makeDirs(Forge.P.parent(path))
+        g_forge.writeFile(path, table.concat(lines, '\n') .. '\n')
+    end)
     local label = win.pages.report.textPanel.text
     label:setText(table.concat(out, '\n'))
     label:setHeight(#out * 14 + 6)
