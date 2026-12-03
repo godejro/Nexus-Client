@@ -18,6 +18,11 @@ local KNOWN_ENGINES = {
 }
 local MISSING_MANIFEST = 'Deskryptor silnika wymaga brakujacego zasobu: assets.json'
 local MISMATCH_PREFIXES = { 'Manifest SHA256 niezgodny:', 'Rozmiar niezgodny z manifestem:', 'Manifest SHA256 niezgodny/brakujacy:' }
+-- Launchers that rewrite assets.json in place (Vantoria) leave its .sha256
+-- sidecar stale. A local copy never trusts the server manifest anyway (every
+-- file is hashed again into our own manifest), so with the player's consent
+-- this is accepted like the other differences.
+local STALE_SIDECAR = 'assets.json.sha256 nie pasuje do manifestu.'
 local SKIP_EXE = { 'crash', 'unins', 'qtwebengine' }
 
 -- ------------------------------------------------------------ small helpers
@@ -1214,7 +1219,7 @@ function F.snapshotNeeded(report, accept)
     if hasManifest and not accept then return false end
     if #data.errors == 0 then return false end
     for _, e in ipairs(data.errors) do
-        if e ~= MISSING_MANIFEST and not hasPrefix(e, MISMATCH_PREFIXES) then return false end
+        if e ~= MISSING_MANIFEST and not (accept and e == STALE_SIDECAR) and not hasPrefix(e, MISMATCH_PREFIXES) then return false end
     end
     return true
 end
@@ -1597,7 +1602,7 @@ function F.localOnlyBlock(detection)
     local errors = audit and audit.data and audit.data.errors
     if detection.status ~= 'blocked' or type(errors) ~= 'table' or #errors == 0 then return false end
     for _, e in ipairs(errors) do
-        if e ~= MISSING_MANIFEST and not hasPrefix(e, MISMATCH_PREFIXES) then return false end
+        if e ~= MISSING_MANIFEST and e ~= STALE_SIDECAR and not hasPrefix(e, MISMATCH_PREFIXES) then return false end
     end
     return true
 end
