@@ -82,6 +82,15 @@ ForgeProfileRow < UIWidget
     margin-right: 6
     size: 90 26
     !text: tr('Sprawdz')
+  LauncherButton
+    id: remove
+    anchors.right: check.left
+    anchors.verticalCenter: parent.verticalCenter
+    margin-right: 6
+    size: 70 26
+    color: #ff8a8a
+    visible: false
+    !text: tr('Usun')
 
 ForgeWindow < UIWidget
   size: 900 600

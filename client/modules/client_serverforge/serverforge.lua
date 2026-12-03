@@ -153,7 +153,21 @@ local function analyze()
     end)
 end
 
-local function addServer()
+local addServer
+local function askLocalCopy()
+    local box
+    local function close() if box then box:destroy() box = nil end end
+    box = displayGeneralBox(tr('Server Forge'),
+        'Pliki klienta roznia sie od manifestu serwera (assets.json).\n' ..
+        'Zwykle oznacza to, ze serwer zaktualizowal grafiki bez aktualizacji manifestu.\n\n' ..
+        'Uzyc lokalnej kopii klienta? Kazdy plik zostanie sprawdzony SHA256\n' ..
+        'i skopiowany; profil zapisze, ze to kopia lokalna.',
+        { { text = tr('Tak, uzyj lokalnej kopii'), callback = function() close() addServer(true) end },
+          { text = tr('Nie'), callback = close },
+          anchor = AnchorHorizontalCenter }, function() close() addServer(true) end, close)
+end
+
+addServer = function(acceptLocal)
     local source = sourceFolder()
     if source == '' then setStatus('Wybierz folder klienta serwera.') return end
     if g_game.isOnline() then setStatus('Wyloguj sie z gry przed dodaniem serwera.') return end
@@ -168,7 +182,7 @@ local function addServer()
     if exe == '' then setStatus('Nie mozna ustalic pliku EXE klienta.') return end
     busy(true)
     setStatus('Import...', 0, 1)
-    local accept = win.pages.analysis.sourceBox.localMods:isChecked()
+    local accept = acceptLocal == true or win.pages.analysis.sourceBox.localMods:isChecked()
     Forge.run(function() return Forge.importClient(root, source, exe, runtimeWanted(), true, accept) end, function(ok, result)
         busy(false)
         if not ok then
@@ -183,6 +197,9 @@ local function addServer()
             if manager and manager.reload then pcall(manager.reload) end
             if modules.client_launcher and modules.client_launcher.refreshServers then pcall(modules.client_launcher.refreshServers, result.installation.profile) end
             setStatus('Serwer dodany: ' .. tostring(result.installation.profile) .. '. Wybierz go na liscie serwerow i zaloguj sie.', 1, 1)
+        elseif result.status == 'blocked' and not accept and Forge.localOnlyBlock(result) then
+            setStatus('Pliki klienta roznia sie od manifestu serwera.', 1, 1)
+            askLocalCopy()
         elseif result.status == 'blocked' then
             setStatus('Import zablokowany - zobacz Raport.', 1, 1)
             setTab('report')
@@ -191,6 +208,30 @@ local function addServer()
             setTab('report')
         end
     end)
+end
+
+function confirmDelete(slug, title)
+    if g_game.isOnline() then setStatus('Wyloguj sie z gry przed usunieciem profilu.') return end
+    local box
+    local function close() if box then box:destroy() box = nil end end
+    local function remove()
+        close()
+        local ok, result = pcall(Forge.deleteProfile, Forge.root(), slug)
+        if ok then
+            local manager = modules.client_profiles
+            if manager and manager.reload then pcall(manager.reload) end
+            if modules.client_launcher and modules.client_launcher.refreshServers then pcall(modules.client_launcher.refreshServers) end
+            setStatus('Usunieto profil ' .. title .. '. Kopia: ' .. result.destination, 1, 1)
+        else
+            setStatus('Nie udalo sie usunac profilu: ' .. errorText(result), 0, 1)
+        end
+        fillProfiles()
+    end
+    box = displayGeneralBox(tr('Usun profil'),
+        'Usunac serwer ' .. title .. ' z listy?\n\nProfil i jego grafiki trafia do folderu profiles-deleted,\n' ..
+        'skad mozna je przywrocic albo usunac na stale.',
+        { { text = tr('Usun'), callback = remove }, { text = tr('Anuluj'), callback = close }, anchor = AnchorHorizontalCenter },
+        remove, close)
 end
 
 function fillProfiles()
@@ -222,6 +263,8 @@ function fillProfiles()
                 hide()
             end
             if not (manager and manager.getProfile and manager.getProfile(e.name)) then row.action:setEnabled(false) end
+            row.remove:show()
+            row.remove.onClick = function() confirmDelete(e.name, tostring(profile.name or e.name)) end
         end
     end
 end
@@ -250,6 +293,7 @@ function fillBackups()
         row.name:setText((#targets > 0 and table.concat(targets, ', ') or entry.id) .. '  (' .. tostring(entry.journal.createdUtc) .. ')')
         row.info:setText('Stan: ' .. tostring(entry.journal.state) .. '   ' .. entry.id)
         row.check:hide()
+        row.remove:hide()
         row.action:setText(tr('Przywroc'))
         row.action:setEnabled(entry.journal.state ~= 'rolled-back')
         row.action.onClick = function()

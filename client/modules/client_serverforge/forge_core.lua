@@ -24,9 +24,18 @@ local SKIP_EXE = { 'crash', 'unins', 'qtwebengine' }
 local function fail(message) error({ forge = true, message = message }, 0) end
 F.fail = fail
 
+-- The job runs on the client's Lua thread, so it gives the client a frame
+-- after SLICE_MS of work instead of after a fixed number of files: hashing
+-- and copying a few thousand asset files no longer freezes the window.
+local SLICE_MS = 8
+local sliceStart = 0
 local function yield()
     local co, main = coroutine.running()
-    if co and not main then coroutine.yield() end
+    if not co or main then return end
+    if g_clock.millis() - sliceStart >= SLICE_MS then
+        coroutine.yield()
+        sliceStart = g_clock.millis()
+    end
 end
 
 local function progress(text, done, total)
@@ -76,6 +85,7 @@ local function size(p) return g_forge.fileSize(p) end
 local function sha(p)
     local digest = g_forge.sha256File(p)
     if digest == '' then fail('Nie mozna odczytac pliku: ' .. p) end
+    yield()
     return digest
 end
 F.sha = sha
@@ -819,7 +829,8 @@ local function catalog(root, name, files, errors, types)
     files[name] = { path = path, sha256 = sha(path), size = size(path) }
     local seen = {}
     for index, row in ipairs(rows) do
-        if index % 50 == 0 then progress('Kontrola ' .. name, index, #rows) yield() end
+        if index % 50 == 0 then progress('Kontrola ' .. name, index, #rows) end
+        yield()
         if type(row) ~= 'table' or type(row.file) ~= 'string' then
             errors[#errors + 1] = name .. ': wpis bez nazwy pliku.'
         else
@@ -902,8 +913,10 @@ function F.inspectAssets(folder, version)
                     if manifestNames[relative:lower()] then fail('Powtorzony wpis manifestu: ' .. relative) end
                     manifestNames[relative:lower()] = true
                     if files[relative] then
-                        local packed = row.unpack ~= false and relative:lower():match('%.lzma$') ~= nil
-                        local expected = lower(packed and (row.packedhash or row.sha256) or (row.unpackedhash or row.sha256) or '')
+                        -- Same rule as OTC Studio: a file kept packed on disk
+                        -- (unpack = false, or still .lzma) has the packed hash.
+                        local packed = row.unpack == false or relative:lower():match('%.lzma$') ~= nil
+                        local expected = lower((packed and row.packedhash or row.unpackedhash) or row.sha256 or '')
                         if not expected:match('^' .. string.rep('[0-9a-f]', 64) .. '$') then
                             errors[#errors + 1] = 'Brak poprawnego SHA256 w manifeście: ' .. relative
                         elseif expected ~= files[relative].sha256 then
@@ -911,7 +924,7 @@ function F.inspectAssets(folder, version)
                         else
                             verified = verified + 1
                         end
-                        local expectedSize = packed and row.packedsize or row.unpackedsize
+                        local expectedSize = (packed and row.packedsize) or (not packed and row.unpackedsize) or nil
                         if expectedSize ~= nil and tonumber(expectedSize) ~= files[relative].size then
                             errors[#errors + 1] = 'Rozmiar niezgodny z manifestem: ' .. relative
                         end
@@ -953,10 +966,10 @@ function F.inspectAssets(folder, version)
                     local ref = tostring(row.localfile or ''):gsub('\\', '/')
                     if startsWith(ref, 'sounds/') and sounds[ref:sub(8)] then
                         local info = sounds[ref:sub(8)]
-                        local packed = row.unpack ~= false and ref:match('%.lzma$') ~= nil
-                        local expected = lower(packed and (row.packedhash or row.sha256) or (row.unpackedhash or row.sha256) or '')
+                        local packed = row.unpack == false or ref:lower():match('%.lzma$') ~= nil
+                        local expected = lower((packed and row.packedhash or row.unpackedhash) or row.sha256 or '')
                         if expected ~= info.sha256 then errors[#errors + 1] = 'Manifest SHA256 niezgodny/brakujacy: ' .. ref end
-                        local s = packed and row.packedsize or row.unpackedsize
+                        local s = (packed and row.packedsize) or (not packed and row.unpackedsize) or nil
                         if s ~= nil and tonumber(s) ~= info.size then errors[#errors + 1] = 'Rozmiar niezgodny z manifestem: ' .. ref end
                     end
                 end
@@ -1144,7 +1157,8 @@ function F.audit(root, assets, values, exe)
             local index = 0
             for name, info in pairs(group) do
                 index = index + 1
-                if index % 50 == 0 then progress('Porownanie ' .. kind, index) yield() end
+                if index % 50 == 0 then progress('Porownanie ' .. kind, index) end
+                yield()
                 local p = checked(dest, name)
                 if isFile(p) and sha(p) ~= info.sha256 then conflicts[#conflicts + 1] = relativeRoot .. '/' .. name end
             end
@@ -1216,7 +1230,8 @@ function F.createSnapshot(report, destination)
         for relative, info in pairs(data[pair[1]]) do
             if relative ~= 'assets.json' and relative ~= 'assets.json.sha256' then
                 count = count + 1
-                if count % 10 == 0 then progress('Kopia lokalna ' .. pair[2], count, total) yield() end
+                if count % 10 == 0 then progress('Kopia lokalna ' .. pair[2], count, total) end
+                yield()
                 if linked(info.path) or not isFile(info.path) then fail('Snapshot input is no longer a regular file: ' .. relative) end
                 local target = checked(targetRoot, relative)
                 if not g_forge.copyFile(info.path, target) then fail('Kopiowanie nie powiodlo sie: ' .. relative .. ' (' .. g_forge.lastError() .. ')') end
@@ -1411,7 +1426,8 @@ function F.install(root, assets, values, exe, expectedFingerprint, update, repla
                 if linked(info.path) then fail('Zrodlo stalo sie dowiazaniem po audycie.') end
                 if not g_forge.copyFile(info.path, dest) then fail('Kopiowanie nie powiodlo sie: ' .. name .. ' (' .. g_forge.lastError() .. ')') end
                 if sha(dest) ~= info.sha256 then fail('Plik zmienil sie podczas kopiowania: ' .. name) end
-                if i % 10 == 0 or i == total then progress('Kopiowanie ' .. pair[1], i, total) yield() end
+                if i % 10 == 0 or i == total then progress('Kopiowanie ' .. pair[1], i, total) end
+                yield()
             end
             targets[#targets + 1] = relative
         end
@@ -1573,6 +1589,62 @@ function F.importClient(root, source, exe, runtime, update, acceptLocal)
     return detection
 end
 
+-- Import blocked only because the client's files differ from the server's
+-- manifest (server changed assets without updating assets.json): OTC Studio
+-- then offers to use the local client copy, verified file by file by SHA256.
+function F.localOnlyBlock(detection)
+    local audit = detection and detection.audit
+    local errors = audit and audit.data and audit.data.errors
+    if detection.status ~= 'blocked' or type(errors) ~= 'table' or #errors == 0 then return false end
+    for _, e in ipairs(errors) do
+        if e ~= MISSING_MANIFEST and not hasPrefix(e, MISMATCH_PREFIXES) then return false end
+    end
+    return true
+end
+
+-- Removes a server profile from the client. Nothing is deleted for good: the
+-- profile folder and its own data/sound folders (assetMode isolated, not used
+-- by another profile) move to profiles-deleted/<slug>_<date>/.
+function F.deleteProfile(root, slug)
+    slug = tostring(slug or '')
+    if slug == '' or slug:find('[/\\]') or slug == '.' or slug == '..' then fail('Niedozwolona nazwa profilu: ' .. slug) end
+    local profileDir = checked(root, 'profiles/' .. slug)
+    if not isDir(profileDir) then fail('Nie ma profilu: ' .. slug) end
+    local ok, profile = pcall(loadJson, P.join(profileDir, 'profile.json'))
+    profile = ok and type(profile) == 'table' and profile or {}
+    -- Paths still used by other profiles stay.
+    local used = {}
+    for _, e in ipairs(list(P.join(root, 'profiles'))) do
+        if e.dir and e.name ~= slug then
+            local okOther, other = pcall(loadJson, P.join(root, 'profiles', e.name, 'profile.json'))
+            if okOther and type(other) == 'table' then
+                for _, key in ipairs({ 'assetPath', 'soundPath' }) do
+                    if type(other[key]) == 'string' then used[lower(other[key]):gsub('/+$', '')] = true end
+                end
+            end
+        end
+    end
+    local dest = P.join(root, 'profiles-deleted', slug .. '_' .. os.date('%Y%m%d_%H%M%S'))
+    local moved = {}
+    local function move(from, name)
+        if not g_forge.moveFile(from, P.join(dest, name)) then fail('Nie udalo sie przeniesc ' .. from .. ' (' .. g_forge.lastError() .. ')') end
+        moved[#moved + 1] = from
+    end
+    move(profileDir, 'profile')
+    for _, pair in ipairs({ { 'assetPath', 'things' }, { 'soundPath', 'sounds' } }) do
+        local path = profile[pair[1]]
+        if type(path) == 'string' then
+            local rel = path:gsub('^/+', ''):gsub('/+$', '')
+            local own = rel:match('^data/' .. pair[2] .. '/%d+/(.+)$')
+            if own and lower(own) == lower(slug) and not used[lower('/' .. rel)] and not used[lower(path):gsub('/+$', '')] then
+                local dir = checked(root, rel)
+                if isDir(dir) then move(dir, pair[2]) end
+            end
+        end
+    end
+    return { moved = moved, destination = dest }
+end
+
 -- Runs fn in a coroutine, a slice every frame; done(ok, result) at the end.
 function F.run(fn, done)
     if F.job then return false end
@@ -1580,6 +1652,7 @@ function F.run(fn, done)
     local event
     F.job = true
     local function step()
+        sliceStart = g_clock.millis()
         local ok, result = coroutine.resume(co)
         if not ok then
             removeEvent(event)
