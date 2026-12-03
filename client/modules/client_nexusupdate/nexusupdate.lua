@@ -9,6 +9,12 @@ local function request(fn,...)
   local timeout=HTTP.timeout HTTP.timeout=120
   local id=fn(...) HTTP.timeout=timeout return id
 end
+-- The version check itself must not keep the player waiting for minutes.
+local function quick(fn,...)
+  local timeout=HTTP.timeout HTTP.timeout=20
+  local id=fn(...) HTTP.timeout=timeout return id
+end
+local function note(text) g_logger.info('[Nexus update] '..tostring(text)) end
 local function read(path)
   if not g_resources.fileExistsInWorkDir(path) then return end
   return g_resources.readFileContentsFromWorkDir(path)
@@ -117,6 +123,7 @@ function applyStatus(data)
   if window:isVisible() then startAnimator() end
 end
 local function fail(message)
+  note('error: '..tostring(message))
   applyStatus({phase='error',message=tostring(message)}) enterGame() show()
 end
 local function releaseUrl(url)
@@ -393,6 +400,7 @@ local function pickRelease(list,config,which,now)
 end
 testPickRelease=pickRelease
 local function handleRelease(data,force)
+  note(string.format('installed %s, chosen %s (%s)',tostring(version),tostring(data and data.tag_name),channel()))
   if not force and not newer(data.tag_name,version) then
     applyStatus({phase='current',message='Nexus Client is up to date.',note=string.format('Up to date: %s (%s)',version,channel()=='beta' and 'Beta' or 'Stable')})
     if automatic then window:hide() enterGame() else active=false end
@@ -413,12 +421,16 @@ local function handleRelease(data,force)
   else applyStatus({phase='available',message='A new update is available.',note='New version: '..data.tag_name,version=release.version}) end
 end
 local function fetchChannels(callback)
-  operation=request(HTTP.getJSON,'https://raw.githubusercontent.com/'..repository..'/main/channels.json',function(data,err)
+  note('channels.json...')
+  operation=quick(HTTP.getJSON,'https://raw.githubusercontent.com/'..repository..'/main/channels.json',function(data,err)
+    note('channels.json: '..(err and ('error '..tostring(err)) or (type(data)=='table' and ('stable='..tostring(data.stable)) or 'invalid')))
     callback(not err and type(data)=='table' and data or {})
   end)
 end
 local function fetchReleases(count,callback)
-  operation=request(HTTP.getJSON,'https://api.github.com/repos/'..repository..'/releases?per_page='..count,function(data,err)
+  note('releases...')
+  operation=quick(HTTP.getJSON,'https://api.github.com/repos/'..repository..'/releases?per_page='..count,function(data,err)
+    note('releases: '..(err and ('error '..tostring(err)) or (type(data)=='table' and (#data..' found, newest '..tostring(data[1] and data[1].tag_name)) or 'invalid')))
     if err then callback(nil,'Cannot check updates: '..tostring(err)) return end
     if type(data)~='table' then callback(nil,'Invalid release response.') return end
     callback(data)

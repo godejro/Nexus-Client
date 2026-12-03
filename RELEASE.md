@@ -1,3 +1,4 @@
+- **Aktualizacje:** sprawdzanie nowej wersji czeka najwyżej 20 s (wcześniej do 4 minut na ekranie „Checking for updates”), a każdy krok aktualizacji jest zapisywany w `nexus_client.log` z dopiskiem `[Nexus update]`.
 - **Aktualizacje trafiają do graczy od razu:** dotąd nowa wersja czekała 24 godziny, zanim klient gracza ją pobrał (tylko kopia developerska brała ją od razu). Teraz klient pobiera każde nowe wydanie przy najbliższym starcie. Wadliwe wydanie można zatrzymać, dopisując je do `blocked` w `channels.json`.
 - **Przycisk „Updates” na ekranie logowania:** obok „Client Settings” jest teraz przycisk „Updates”. Otwiera okno aktualizacji i od razu sprawdza nową wersję („Update”, potem „Restart and install”). Wcześniej na ekranie logowania nie było żadnego przycisku do aktualizacji.
 - **Server Forge:** każdy raport (analiza i import) zapisuje się też do `profile-reports/forge_<serwer>_<data>.txt`.
