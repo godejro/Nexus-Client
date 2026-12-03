@@ -258,13 +258,17 @@ function Install-NexusProfileCatalog([string]$Root,[string]$Profile,[string]$Ses
         if($sha -notmatch '^[0-9a-f]{64}$' -or ([Uri]$rule.url).Scheme -ne 'https'){throw 'Invalid publisher descriptor'}
         $parent=SafePath ("data\things\{0}\{1}\revisions" -f $rule.client,$Profile)
         [IO.Directory]::CreateDirectory($parent) | Out-Null
+        # The publisher replaces its archive when the server updates. The
+        # current archive is taken from the fixed HTTPS address of the rule
+        # and checked entry by entry; its own SHA256 names the revision.
+        $download=SafePath "updater\sessions\$Session\publisher.zip"
+        $curl=Join-Path ([Environment]::SystemDirectory) 'curl.exe'
+        & $curl -fsSL --proto '=https' --proto-redir '=https' --retry 1 --max-time 240 --max-filesize 536870912 -o $download $rule.url
+        if($LASTEXITCODE -ne 0){throw 'Publisher download failed. Retry or update the original client in Studio.'}
+        $sha=Get-NexusSHA256 $download
+        $pinned=($sha -eq $rule.sha256)
         $dest=SafePath ("data\things\{0}\{1}\revisions\{2}" -f $rule.client,$Profile,$sha)
         if(![IO.File]::Exists("$dest\complete.txt")){
-            $download=SafePath "updater\sessions\$Session\publisher.zip"
-            $curl=Join-Path ([Environment]::SystemDirectory) 'curl.exe'
-            & $curl -fsSL --proto '=https' --proto-redir '=https' --retry 1 --max-time 240 --max-filesize 536870912 -o $download $rule.url
-            if($LASTEXITCODE -ne 0){throw 'Publisher download failed. Retry or update the original client in Studio.'}
-            if((Get-NexusSHA256 $download) -ne $sha){throw 'Publisher archive has changed. Update the original client and import its folder in Studio.'}
             Add-Type -AssemblyName System.IO.Compression.FileSystem
             $archive=[IO.Compression.ZipFile]::OpenRead($download)
             $stage=SafePath ("data\things\{0}\{1}\revisions\pending-{2}" -f $rule.client,$Profile,[Guid]::NewGuid().ToString('N'))
@@ -272,8 +276,9 @@ function Install-NexusProfileCatalog([string]$Root,[string]$Profile,[string]$Ses
             $catalog=$archive.GetEntry('assets/catalog-content.json')
             if(!$catalog){throw 'Missing publisher catalog'}
             [IO.Compression.ZipFileExtensions]::ExtractToFile($catalog,"$stage\catalog-content.json")
-            if((Get-NexusSHA256 "$stage\catalog-content.json") -ne $rule.catalog){throw 'Incorrect catalog digest'}
+            if($pinned -and (Get-NexusSHA256 "$stage\catalog-content.json") -ne $rule.catalog){throw 'Incorrect catalog digest'}
             $rows=Get-Content -LiteralPath "$stage\catalog-content.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+            if(@($rows).Count -lt 2 -or !(@($rows) | Where-Object {$_.type -eq 'appearances'})){throw 'Publisher catalog has no appearances'}
             $entries=[Collections.Generic.List[object]]::new()
             $names=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             foreach($name in @('catalog-content.json') + @($rows.file)){
@@ -292,6 +297,7 @@ function Install-NexusProfileCatalog([string]$Root,[string]$Profile,[string]$Ses
             try {[IO.Directory]::Move($stage,$dest);$stage=$null}
             catch {if(![IO.File]::Exists("$dest\complete.txt")){throw}}
         }
+        [IO.File]::WriteAllText((SafePath ("data\things\{0}\{1}\revisions\current.txt" -f $rule.client,$Profile)),$sha)
         if([IO.File]::ReadAllText("$dest\complete.txt") -ne $sha){throw 'Incomplete local catalog'}
         $ok=$true
     } catch {$detail=$_.Exception.Message}

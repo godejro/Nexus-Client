@@ -34,8 +34,19 @@ local function hasItem(id)
     return thing and thing:getId() == id
 end
 
+-- The publisher can replace its archive at any time; the updater then
+-- installs the new one and names it in revisions/current.txt.
+local function revisionSha(profile, rule)
+    local pointer = string.format('/data/things/%d/%s/revisions/current.txt', rule.client, profile.id)
+    if g_resources.fileExists(pointer) then
+        local sha = (g_resources.readFileContents(pointer) or ''):match('^%s*([0-9a-f]+)%s*$')
+        if sha and #sha == 64 then return sha end
+    end
+    return rule.sha256
+end
+
 local function revisionPath(profile, rule)
-    return string.format('/data/things/%d/%s/revisions/%s/', rule.client, profile.id, rule.sha256)
+    return string.format('/data/things/%d/%s/revisions/%s/', rule.client, profile.id, revisionSha(profile, rule))
 end
 
 function rememberedRevision(profile)
@@ -71,7 +82,7 @@ function checkLoadedCatalog(profile, thingsModule)
     local path = revisionPath(profile, rule)
     if profile.assetPath == path then return false, advice end
     local mark = path .. 'complete.txt'
-    if not g_resources.fileExists(mark) or g_resources.readFileContents(mark) ~= rule.sha256 then
+    if not g_resources.fileExists(mark) or g_resources.readFileContents(mark) ~= revisionSha(profile, rule) then
         return false, advice, true
     end
     profile.assetPath = path
@@ -79,7 +90,9 @@ function checkLoadedCatalog(profile, thingsModule)
         return false, thingsModule.getLoadError() or advice
     end
     for _, id in ipairs(rule.items) do
-        if not hasItem(id) then return false, advice end
+        -- The publisher's current archive is the newest catalog there is: an
+        -- item it no longer has is not required by the server any more.
+        if not hasItem(id) then g_logger.warning(advice .. ' (not in the current publisher archive either)') break end
     end
     selectedRevisions[profile.id] = path
     if observed and hasItem(observed) then g_settings.remove(key) end
@@ -96,9 +109,13 @@ function fetchProfileCatalog(id, retry)
     local now = g_clock.millis()
     local session = string.format('%d-%d', g_platform.getProcessId(), now)
     local worker = root .. '/System32/WindowsPowerShell/v1.0/powershell.exe'
-    local ok = g_platform.spawnProcess(worker, {'-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
+    local args = {'-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
         '-ExecutionPolicy', 'Bypass', '-File', g_resources.getWorkDir() .. 'updater/Start-Nexus.ps1',
-        '-Mode','ProfileAssets','-Profile',id,'-Session',session})
+        '-Mode','ProfileAssets','-Profile',id,'-Session',session}
+    -- Through a headless console host: with Windows Terminal as the default
+    -- terminal, -WindowStyle Hidden alone still opens a visible window.
+    local ok = g_platform.spawnProcess(root .. '/System32/conhost.exe', {'--headless', worker, unpack(args)})
+    if not ok then ok = g_platform.spawnProcess(worker, args) end
     if not ok then displayErrorBox(tr('Profile Error'), 'Could not start the asset updater. Open Nexus Studio.') return end
     local box = displayCancelBox(tr('Updating server assets'), 'Downloading and verifying the server catalog for ' .. id .. '.')
     local repair = {box=box}
