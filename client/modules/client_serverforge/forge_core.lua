@@ -87,9 +87,25 @@ local function isFile(p) return g_forge.isFile(p) end
 local function isDir(p) return g_forge.isDir(p) end
 local function linked(p) return g_forge.isLink(p) end
 local function size(p) return g_forge.fileSize(p) end
+-- During one job every file of the server's client is hashed once: the
+-- analysis, the manifest check and the copy used to hash the same thousands
+-- of files three times. Only files outside this client's folder (the source
+-- client, never written by Forge) are remembered; copies are always hashed.
+local shaCache = nil
 local function sha(p)
+    local key
+    if shaCache then
+        local norm = lower(P.norm(p))
+        local root = lower(P.norm(g_resources.getWorkDir()))
+        if norm:sub(1, #root) ~= root then
+            key = norm .. '|' .. tostring(g_forge.fileSize(p))
+            local hit = shaCache[key]
+            if hit then return hit end
+        end
+    end
     local digest = g_forge.sha256File(p)
     if digest == '' then fail('Nie mozna odczytac pliku: ' .. p) end
+    if key then shaCache[key] = digest end
     yield()
     return digest
 end
@@ -1656,14 +1672,17 @@ function F.run(fn, done)
     local co = coroutine.create(fn)
     local event
     F.job = true
+    shaCache = {}
     local function step()
         sliceStart = g_clock.millis()
         local ok, result = coroutine.resume(co)
         if not ok then
             removeEvent(event)
             F.job = nil
+            shaCache = nil
             done(false, type(result) == 'table' and result.message or tostring(result))
         elseif coroutine.status(co) == 'dead' then
+            shaCache = nil
             removeEvent(event)
             F.job = nil
             done(true, result)

@@ -100,6 +100,7 @@ local locale = {
         ["Connecting"] = "Laczenie",
         ["Your character list is being loaded. Please wait."] = "Lista postaci sie wczytuje. Prosze czekac.",
         ["No characters were returned by the login server."] = "Serwer logowania nie zwrocil zadnych postaci.",
+        ["There are no characters on this account. Create one first, then log in."] = "Na tym koncie nie ma postaci. Najpierw ja utworz, potem sie zaloguj.",
         ["Profile Error"] = "Blad profilu",
         ["Cannot login while already in game."] = "Nie mozna sie zalogowac, bedac juz w grze.",
         ["Unable to download client assets."] = "Nie udalo sie pobrac plikow klienta.",

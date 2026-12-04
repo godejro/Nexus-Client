@@ -297,7 +297,7 @@ LauncherBar < UIWidget
     id: servers
     anchors.left: parent.left
     anchors.verticalCenter: parent.verticalCenter
-    !text: tr('Servers')
+    !text: tr('Browser')
   LauncherBarButton
     id: forge
     anchors.left: servers.right

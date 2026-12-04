@@ -51,6 +51,7 @@ local function onError(protocol, message, errorCode)
         EnterGame.clearAccountFields()
     end
 
+    EnterGame.hide()
     local errorBox = displayErrorBox(tr('Login Error'), message)
     connect(errorBox, {
         onOk = EnterGame.show
@@ -787,6 +788,10 @@ function EnterGame.tryHttpLogin(clientVersion, httpLogin)
             rememberEmail = true
         }
         if not tostring(G.account or ''):find('@', 1, true) then
+            -- login.php (MyAAC and others) looks up "email" first and only
+            -- reads "accountname" when no email was given, so an account
+            -- name must not be sent in "email" too.
+            request.email = ''
             request.accountname = G.account
             request.account = G.account
             request.name = G.account
@@ -967,8 +972,10 @@ function EnterGame.loginSuccess(requestId, jsonSession, jsonWorlds, jsonCharacte
             loadBox:destroy()
             loadBox = nil
         end
-        EnterGame.show()
-        displayErrorBox(tr("Login Error"), tr("No characters were returned by the login server."))
+        -- Only the message is shown; the login window comes back after OK.
+        EnterGame.hide()
+        local box = displayErrorBox(tr("Login Error"), tr("There are no characters on this account. Create one first, then log in."))
+        connect(box, { onOk = EnterGame.show })
         return
     end
 

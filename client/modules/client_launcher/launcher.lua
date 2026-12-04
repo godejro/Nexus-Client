@@ -518,7 +518,7 @@ showWeb = function(url, from, home)
     web.event = cycleEvent(webTick, 200)
 end
 
-local TITLES = { servers = 'SERVERS', forge = 'SERVER FORGE' }
+local TITLES = { servers = 'BROWSER', forge = 'SERVER FORGE' }
 setTab = function(name)
     tab = name
     for key, button in pairs({ servers = bar.servers, forge = bar.forge }) do
@@ -884,6 +884,10 @@ function init()
         local updater = modules.client_nexusupdate
         if not updater or not updater.show then return end
         if win:isVisible() then setTab('play') end
+        -- Only the update window is shown; closing it brings the login back
+        -- (the updater's close button calls EnterGame.show()).
+        local enter = modules.client_entergame and modules.client_entergame.EnterGame
+        if enter and enter.hide then enter.hide() end
         updater.show()
         if updater.check and not (updater.isBusy and updater.isBusy()) then updater.check(false) end
     end

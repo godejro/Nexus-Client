@@ -153,12 +153,32 @@ ForgeWindow < UIWidget
     margin-left: 4
     !text: tr('Kopie zapasowe')
 
+  Label
+    id: status
+    anchors.left: parent.left
+    anchors.right: parent.right
+    anchors.bottom: parent.bottom
+    margin-bottom: 2
+    height: 16
+    text-auto-resize: false
+    color: #8fa3ba
+    !text: tr('Gotowy')
+  Label
+    id: progressInfo
+    anchors.right: parent.right
+    anchors.bottom: status.top
+    margin-bottom: 4
+    width: 150
+    text-align: right
+    color: #c9d6e6
+    text:
   UIWidget
     id: progressTrack
-    anchors.bottom: parent.bottom
     anchors.left: parent.left
-    margin-bottom: 4
-    size: 520 6
+    anchors.right: progressInfo.left
+    anchors.verticalCenter: progressInfo.verticalCenter
+    margin-right: 10
+    height: 6
     background-color: #1a2330
     UIWidget
       id: fill
@@ -167,21 +187,13 @@ ForgeWindow < UIWidget
       anchors.left: parent.left
       width: 0
       background-color: #2fb5a0
-  Label
-    id: status
-    anchors.left: progressTrack.right
-    anchors.right: parent.right
-    anchors.verticalCenter: progressTrack.verticalCenter
-    margin-left: 12
-    color: #8fa3ba
-    !text: tr('Gotowy')
 
   UIWidget
     id: pages
     anchors.top: tabAnalysis.bottom
     anchors.left: parent.left
     anchors.right: parent.right
-    anchors.bottom: progressTrack.top
+    anchors.bottom: progressInfo.top
     margin-top: 12
     margin-bottom: 12
 

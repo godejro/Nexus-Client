@@ -11,12 +11,46 @@ local function available()
     return g_forge ~= nil and g_forge.listDir ~= nil
 end
 
+-- One bar for the whole job: every stage of an analysis or import has its
+-- own band, so the bar only moves forward instead of refilling per stage.
+local STAGES = {
+    { 'Szukanie', 0.00, 0.05 }, { 'Odczyt', 0.05, 0.10 }, { 'Kontrola', 0.10, 0.45 },
+    { 'Porownanie', 0.45, 0.55 }, { 'Kopia lokalna', 0.55, 0.75 }, { 'Kopiowanie', 0.75, 1.00 },
+}
+local overall = 0
+
+local function setBar(ratio, info)
+    if not win then return end
+    local track = win.progressTrack
+    track.fill:setWidth(math.floor(track:getWidth() * math.max(0, math.min(1, ratio))))
+    win.progressInfo:setText(info or '')
+end
+
 local function setStatus(text, done, total)
     if not win then return end
     win.status:setText(text or '')
-    local track = win.progressTrack
-    local ratio = (total and total > 0) and math.min(1, (done or 0) / total) or 0
-    track.fill:setWidth(math.floor(track:getWidth() * ratio))
+    if done == nil then return end
+    local ratio = (total and total > 0) and math.min(1, done / total) or nil
+    local staged = false
+    for _, stage in ipairs(STAGES) do
+        if tostring(text or ''):find(stage[1], 1, true) == 1 then
+            overall = math.max(overall, stage[2] + (stage[3] - stage[2]) * (ratio or 0))
+            staged = true
+            break
+        end
+    end
+    if not staged and ratio == 1 then
+        overall = 1   -- the job's final message: "Serwer dodany", "Import zablokowany"...
+        setBar(1, '100%')
+        return
+    end
+    local files = total and total > 1 and string.format('%d / %d   ', done, total) or (done and done > 1 and (done .. '   ') or '')
+    setBar(overall, files .. math.floor(overall * 100) .. '%')
+end
+
+local function resetProgress()
+    overall = 0
+    setBar(0, '')
 end
 
 local function busy(on)
@@ -150,6 +184,7 @@ local function analyze()
     if source == '' then setStatus('Wybierz folder klienta serwera.') return end
     g_settings.set('serverForgeSource', source)
     busy(true)
+    resetProgress()
     setStatus('Analiza...', 0, 1)
     Forge.run(function() return Forge.detectClient(source, runtimeWanted()) end, function(ok, result)
         busy(false)
@@ -191,6 +226,7 @@ addServer = function(acceptLocal)
     end
     if exe == '' then setStatus('Nie mozna ustalic pliku EXE klienta.') return end
     busy(true)
+    resetProgress()
     setStatus('Import...', 0, 1)
     local accept = acceptLocal == true or win.pages.analysis.sourceBox.localMods:isChecked()
     Forge.run(function() return Forge.importClient(root, source, exe, runtimeWanted(), true, accept) end, function(ok, result)
@@ -228,6 +264,7 @@ function confirmDelete(slug, title)
         close()
         local ok, result = pcall(Forge.deleteProfile, Forge.root(), slug)
         if ok then
+            checkResults[slug] = nil
             local manager = modules.client_profiles
             if manager and manager.reload then pcall(manager.reload) end
             if modules.client_launcher and modules.client_launcher.refreshServers then pcall(modules.client_launcher.refreshServers) end
@@ -244,6 +281,8 @@ function confirmDelete(slug, title)
         remove, close)
 end
 
+checkResults = checkResults or {}   -- slug -> last "Sprawdz" result, kept across refreshes
+
 function fillProfiles()
     local list = win.pages.profiles.list
     list:destroyChildren()
@@ -257,15 +296,30 @@ function fillProfiles()
             row.name:setText(tostring(profile.name or e.name))
             row.info:setText(string.format('%s  |  %s  |  %s%s', tostring(profile.host or '-'), tostring(profile.clientVersionString or profile.clientVersion or '-'),
                 tostring(profile.loginUrl or profile.loginType or ''), profile.transport and '  |  proxy' or ''))
+            local cached = checkResults[e.name]
+            if cached then
+                row.info:setText(cached.text)
+                row.info:setColor(cached.color)
+            end
+            -- The check hashes the profile's files, so it runs as a Forge job
+            -- (a slice per frame) instead of freezing the client.
             row.check.onClick = function()
-                local result = Forge.validateProfile(root, e.name)
-                if result.valid then
-                    row.info:setText('OK' .. (#result.warnings > 0 and (': ' .. table.concat(result.warnings, '; ')) or ' - profil poprawny'))
-                    row.info:setColor('#56df8a')
-                else
-                    row.info:setText(table.concat(result.errors, '; '))
-                    row.info:setColor('#ff6b6b')
-                end
+                if Forge.job then setStatus('Poczekaj, az skonczy sie biezaca operacja.') return end
+                resetProgress()
+                setStatus('Sprawdzanie ' .. e.name .. '...', 0, 0)
+                Forge.run(function() return Forge.validateProfile(root, e.name) end, function(ok, result)
+                    local entry
+                    if not ok then
+                        entry = { text = tostring(result), color = '#ff6b6b' }
+                    elseif result.valid then
+                        entry = { text = 'OK' .. (#result.warnings > 0 and (': ' .. table.concat(result.warnings, '; ')) or ' - profil poprawny'), color = '#56df8a' }
+                    else
+                        entry = { text = table.concat(result.errors, '; '), color = '#ff6b6b' }
+                    end
+                    checkResults[e.name] = entry
+                    setStatus('Sprawdzono ' .. e.name .. '.', 1, 1)
+                    if win and tab == 'profiles' then fillProfiles() end
+                end)
             end
             row.action:setText(tr('Graj'))
             row.action.onClick = function()
@@ -389,6 +443,7 @@ function init()
     box.runtime.onCheckChange = function(_, checked) g_settings.set('serverForgeRuntime', checked) end
     box.localMods:setChecked(false)
     box.source:setText(g_settings.getString('serverForgeSource', ''))
+    resetProgress()
     Forge.onProgress = function(text, done, total) setStatus(text, done, total) end
     connect(g_ui.getRootWidget(), { onGeometryChange = center })
     connect(g_game, { onGameStart = hide })
