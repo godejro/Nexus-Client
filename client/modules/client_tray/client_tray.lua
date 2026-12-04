@@ -226,6 +226,8 @@ end
 local function onTrayEvent(name)
     if name == 'hidden' then
         quietSounds(true)
+        -- An open browser would keep using memory while nobody looks at it.
+        if modules.game_wiki and modules.game_wiki.close then pcall(modules.game_wiki.close) end
         updateTooltip()
     elseif name == 'restored' then
         quietSounds(false)

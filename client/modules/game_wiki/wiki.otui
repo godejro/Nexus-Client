@@ -39,10 +39,17 @@ MainWindow
     margin-left: 3
     width: 28
     text: >
+  WikiButton
+    id: reload
+    anchors.top: parent.top
+    anchors.left: forward.right
+    margin-left: 3
+    width: 54
+    !text: tr('Reload')
   TextEdit
     id: search
     anchors.top: parent.top
-    anchors.left: forward.right
+    anchors.left: reload.right
     anchors.right: go.left
     margin-left: 6
     margin-right: 4
@@ -57,10 +64,17 @@ MainWindow
   WikiButton
     id: external
     anchors.top: parent.top
-    anchors.right: closeButton.left
+    anchors.right: home.left
     margin-right: 4
     width: 110
     !text: tr('Open in browser')
+  WikiButton
+    id: home
+    anchors.top: parent.top
+    anchors.right: closeButton.left
+    margin-right: 4
+    width: 50
+    !text: tr('Home')
   WikiButton
     id: closeButton
     anchors.top: parent.top

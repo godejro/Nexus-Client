@@ -3,8 +3,15 @@
 -- can be moved and resized. Without the built-in browser the page opens in
 -- the system browser. Searches TibiaWiki (tibia.fandom.com); an exact name
 -- goes straight to its page.
-local window, tick
+--
+-- The same window is also the in-game Browser (top menu button, globe):
+-- an address bar like a normal browser, Home = otservlist.org, and the
+-- browser's saved logins. Closing the window closes the browser itself, so
+-- it uses no memory while it is not open (also when the client goes to tray).
+local window, tick, button
 local opened = false
+local mode = 'wiki'
+local HOME = 'https://otservlist.org/'
 local WIKI = 'https://tibia.fandom.com/wiki/Special:Search?go=Go&search='
 
 local function encode(text)
@@ -12,6 +19,16 @@ local function encode(text)
 end
 
 local function urlFor(name) return WIKI .. encode(name) end
+
+-- Address bar: an address opens, anything else is searched.
+local function addressToUrl(text)
+  if text:match('^%a[%w+.-]*://') then return text end
+  local host = text:match('^([^/%s]+)')
+  if not text:find('%s') and host and (host:find('%.%a%a') or host:match('^localhost') or host:match('^%d+%.%d+%.%d+%.%d+')) then
+    return text
+  end
+  return 'https://www.google.com/search?q=' .. encode(text)
+end
 
 local function browserReady()
   return g_browser ~= nil and g_browser.isAvailable ~= nil and g_browser.isAvailable() == true
@@ -68,22 +85,34 @@ local function update()
   else
     window.status:setText(g_browser.getTitle())
   end
+  if mode == 'browser' and not window.search:isFocused() then
+    local url = g_browser.getUrl()
+    if url ~= '' and url ~= window.search:getText() then window.search:setText(url) end
+  end
 end
 
 function close()
   if tick then removeEvent(tick) tick = nil end
-  if opened then pcall(g_browser.hide) end
+  if opened then pcall(g_browser.close) opened = false end
   if window then window:hide() end
+  if button then button:setOn(false) end
 end
 
-function open(name)
-  if not name or name == '' then return end
-  local url = urlFor(name)
+local function setMode(newMode)
+  mode = newMode
+  window:setText(mode == 'browser' and tr('Browser') or tr('Wiki'))
+  window.go:setText(mode == 'browser' and tr('Go') or tr('Search'))
+  window.home:setVisible(mode == 'browser')
+  window.reload:setVisible(mode == 'browser')
+  window.external:setVisible(mode ~= 'browser')
+  if button then button:setOn(mode == 'browser') end
+end
+
+local function navigate(url)
   if not browserReady() then
     g_platform.openUrl(url)
     return
   end
-  window.search:setText(name)
   window:show() window:raise() window:focus()
   window.status:setText(tr('Loading...'))
   scheduleEvent(function()
@@ -101,9 +130,28 @@ function open(name)
   if not tick then tick = cycleEvent(update, 200) end
 end
 
+function open(name)
+  if not name or name == '' then return end
+  setMode('wiki')
+  window.search:setText(name)
+  navigate(urlFor(name))
+end
+
+function openBrowser(url)
+  setMode('browser')
+  url = url or HOME
+  window.search:setText(url)
+  navigate(url)
+end
+
+function toggleBrowser()
+  if window:isVisible() and mode == 'browser' then close() else openBrowser() end
+end
+
 local function search()
   local text = window.search:getText():gsub('^%s+', ''):gsub('%s+$', '')
-  if text ~= '' then open(text) end
+  if text == '' then return end
+  if mode == 'browser' then navigate(addressToUrl(text)) else open(text) end
 end
 
 function init()
@@ -113,6 +161,8 @@ function init()
   window.back.onClick = function() if opened then g_browser.goBack() end end
   window.forward.onClick = function() if opened then g_browser.goForward() end end
   window.go.onClick = search
+  window.home.onClick = function() openBrowser(HOME) end
+  window.reload.onClick = function() if opened then g_browser.reload() end end
   window.search.onKeyPress = function(_, keyCode)
     if keyCode == KeyEnter then search() return true end
     return false
@@ -125,10 +175,15 @@ function init()
   -- The page follows the window at once while it is moved or resized.
   window.onGeometryChange = function() syncBounds() end
   connect(g_game, { onGameEnd = close })
+  if browserReady() and modules.client_topmenu and modules.client_topmenu.addRightGameToggleButton then
+    button = modules.client_topmenu.addRightGameToggleButton('browserButton', tr('Browser'), '/game_wiki/browser', toggleBrowser)
+  end
+  setMode('wiki')
 end
 
 function terminate()
   disconnect(g_game, { onGameEnd = close })
   close()
+  if button then button:destroy() button = nil end
   if window then window:destroy() window = nil end
 end

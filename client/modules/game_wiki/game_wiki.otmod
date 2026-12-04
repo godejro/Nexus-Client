@@ -1,6 +1,6 @@
 Module
   name: game_wiki
-  description: Wiki of creatures and items in the built-in browser (right-click > Wiki)
+  description: Wiki (right-click > Wiki) and the in-game Browser (top menu) in the built-in browser
   author: CWELBOT
   sandboxed: true
   autoload: true
