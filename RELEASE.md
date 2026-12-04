@@ -1,3 +1,4 @@
+- **Browser:** pasek adresu działa jak w zwykłej przeglądarce. Adres (np. `tiktok.com`) otwiera stronę, a samo słowo albo kilka słów (np. `tiktok`) wyszukuje w Google.
 - **Logowanie nazwą konta:** pole „Account Name / Email” przyjmuje teraz naprawdę oba. Dotąd nazwa konta szła też jako e-mail, a serwery (np. MyAAC) szukały wtedy tylko po e-mailu i logowanie nazwą konta nie działało.
 - **Błędy logowania:** okno błędu pokazuje się samo, bez okna logowania w tle; logowanie wraca po „OK”. Konto bez postaci: „There are no characters on this account. Create one first, then log in.”
 - **Server Forge:** jeden pasek postępu dla całego dodawania serwera (z liczbą plików i % po prawej, opis pod paskiem). Pliki klienta serwera są liczone SHA256 raz zamiast kilku razy, więc dodawanie jest szybsze. „Sprawdź” przy profilu nie zamraża klienta, a wyniki sprawdzenia zostają widoczne także po usunięciu innego profilu.

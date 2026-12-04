@@ -957,9 +957,20 @@ function init()
     webBox.forward.onClick = function() g_browser.goForward() end
     webBox.reload.onClick = function() g_browser.reload() end
     webBox.home.onClick = function() if web.home then g_browser.navigate(web.home) end end
+    -- Like a normal browser's address bar: an address opens, anything else
+    -- ("tiktok", "otservlist igla") is searched.
+    local function addressToUrl(text)
+        if text:match('^%a[%w+.-]*://') then return text end
+        local host = text:match('^([^/%s]+)')
+        if not text:find('%s') and host and (host:find('%.%a%a') or host:match('^localhost') or host:match('^%d+%.%d+%.%d+%.%d+')) then
+            return text
+        end
+        local query = text:gsub('[^%w%-_%.~ ]', function(c) return string.format('%%%02X', c:byte()) end):gsub(' ', '+')
+        return 'https://www.google.com/search?q=' .. query
+    end
     local function go()
-        local url = webBox.address:getText():gsub('^%s+', ''):gsub('%s+$', '')
-        if url ~= '' then g_browser.navigate(url) end
+        local text = webBox.address:getText():gsub('^%s+', ''):gsub('%s+$', '')
+        if text ~= '' then g_browser.navigate(addressToUrl(text)) end
     end
     webBox.go.onClick = go
     webBox.address.onKeyPress = function(_, keyCode)
