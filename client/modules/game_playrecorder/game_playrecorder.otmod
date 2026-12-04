@@ -1,0 +1,10 @@
+Module
+  name: game_playrecorder
+  description: Recording of your own hunting (REC button, Ctrl+Alt+R) to CWELBOT/nagrania, for a CaveBot that walks like a player
+  author: Nexus
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1140
+  scripts: [ playrecorder ]
+  @onLoad: init()
+  @onUnload: terminate()
