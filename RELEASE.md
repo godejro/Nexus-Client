@@ -1,3 +1,5 @@
+- **Grafiki serwerów z własnymi arkuszami sprite’ów (Gunzodus):** klient odwracał arkusze zapisane „od góry”, przez co przedmioty i klatki animacji pokazywały cudze sprite’y (np. złota gablota „G” jako skorpion). Klient czyta teraz orientację z nagłówka pliku.
+- Usunięto diagnostykę balansu i animacji (game_mapdiag).
 - Diagnostyka nowych serwerów (game_mapdiag): przez 2 minuty po zalogowaniu log zapisuje animowane przedmioty w pobliżu ([ItemAnim]), a przy otwarciu Marketu/handlu z NPC — balans widziany przez klienta ([BalanceView]).
 - **Odporność na nowe serwery:** błędny format pakietu okna (sklep, market, prey, bestiary, cyclopedia, imbuement, questy itd.) nie kończy już gry błędem 134. Klient pomija tylko dane tego okna, wyświetla jednorazowy komunikat i zapisuje szczegóły w packet.log. Błędy mapy i postaci nadal rozłączają, bo dalsza gra na złej mapie byłaby gorsza.
 - Diagnostyka „migających” przedmiotów: kratki, które serwer zmienia wiele razy w kilka sekund, trafiają do logu z ID przedmiotów ([MapChurn]).
