@@ -57,15 +57,22 @@ local function onGameEnd()
     if scanEvent then removeEvent(scanEvent) scanEvent = nil end
 end
 
+local WATCHED = { [0] = 'bank', [1] = 'gold', [90] = 'coins', [91] = 'transferable' }
+local function onResourcesBalanceChange(value, oldValue, resourceType)
+    if WATCHED[resourceType] then
+        g_logger.info(string.format('[BalanceChange] %s %s -> %s', WATCHED[resourceType], tostring(oldValue), tostring(value)))
+    end
+end
+
 local function onMarketEnter() balanceView('market') end
 local function onOpenNpcTrade() balanceView('npc-trade') end
 
 function init()
-    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onMarketEnter = onMarketEnter, onOpenNpcTrade = onOpenNpcTrade })
+    connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onMarketEnter = onMarketEnter, onOpenNpcTrade = onOpenNpcTrade, onResourcesBalanceChange = onResourcesBalanceChange })
     if g_game.isOnline() then onGameStart() end
 end
 
 function terminate()
-    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onMarketEnter = onMarketEnter, onOpenNpcTrade = onOpenNpcTrade })
+    disconnect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd, onMarketEnter = onMarketEnter, onOpenNpcTrade = onOpenNpcTrade, onResourcesBalanceChange = onResourcesBalanceChange })
     onGameEnd()
 end
