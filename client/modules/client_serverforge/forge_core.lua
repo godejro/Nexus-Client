@@ -838,6 +838,17 @@ function F.detectClient(source, runtime)
                 result.warnings[#result.warnings + 1] = 'Build ' .. matches[1] .. ' taken from an installed server with the same assets.'
             end
         end
+        -- The client sends the content of assets.json.sha256 in the game login
+        -- packet, and some servers check it (Gunzodus keeps its own build
+        -- number there, "42196", and answers "outdated client" otherwise).
+        -- The server's own value is kept and installed with the assets.
+        for _, dir in ipairs({ root, found.candidates[1] and P.parent(found.candidates[1].path) or root }) do
+            local sidecar = P.join(dir, 'assets.json.sha256')
+            if isFile(sidecar) and not linked(sidecar) and size(sidecar) <= 256 then
+                local ident = trim(readText(sidecar, 256))
+                if ident:match('^[%w%-_.]+$') then oset(values, 'assetIdentifier', ident) break end
+            end
+        end
         if result.layout == 'cipsoft-qt' then
             -- CipSoft-style login: account name in "email", plus the build
             -- the server checks ("outdated client" otherwise).
@@ -1246,7 +1257,7 @@ function F.audit(root, assets, values, exe)
                     local r = rel == '' and e.name or (rel .. '/' .. e.name)
                     if e.link then fail('Docelowe dane zawieraja junction/dowiazanie.') end
                     if e.dir then queue[#queue + 1] = r
-                    elseif not group[r] and r ~= 'rsa.txt' and r ~= 'client-version.txt' then
+                    elseif not group[r] and r ~= 'rsa.txt' and r ~= 'client-version.txt' and r ~= 'assets.json.sha256' then
                         conflicts[#conflicts + 1] = relativeRoot .. '/' .. r .. ' (nie ma w nowym zestawie)'
                     end
                 end
@@ -1526,6 +1537,9 @@ function F.install(root, assets, values, exe, expectedFingerprint, update, repla
         end
         local clientVersionString = fullVersions[1] or ''
         if clientVersionString == '' then g_forge.writeFile(P.join(things, 'client-version.txt'), tostring(client) .. '\n') end
+        if type(values.assetIdentifier) == 'string' and values.assetIdentifier ~= '' then
+            g_forge.writeFile(P.join(things, 'assets.json.sha256'), values.assetIdentifier .. '\n')
+        end
         local descriptorRel = 'versions/' .. report.versionProfile .. '.json'
         if not isFile(P.join(root, descriptorRel)) then
             writeJson(P.join(stage, descriptorRel), F.odict({
