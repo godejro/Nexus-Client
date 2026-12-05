@@ -728,6 +728,31 @@ function F.detectClient(source, runtime)
         end
     end
 
+    -- Clients without a version file (Gunzodus: no client-version.txt,
+    -- package.json or assets.json) still name their version somewhere: in the
+    -- login address (.../game/login/1530) or in the folder ("Gunzodus 15.30").
+    -- These count below real version files, so a file always wins.
+    local function versionIn(text)
+        for major, minor in tostring(text):gmatch('(%d%d?)%.(%d%d)') do
+            local ok, n = pcall(F.versionNumber, major .. '.' .. minor)
+            if ok and n >= 1000 then return n end
+        end
+    end
+    for url in pairs(urls) do
+        local parts = urlParts(url)
+        for segment in tostring(parts and parts.path or ''):gmatch('[^/]+') do
+            local n = segment:match('^%d%d%d%d$') and tonumber(segment) or versionIn(segment)
+            if n and n >= 1000 and n <= 9999 then add(versions, n, url, 'loginUrlVersion', 60) end
+        end
+    end
+    for _, folder in ipairs({ P.name(root), P.name(P.parent(root)) }) do
+        local n = versionIn(folder)
+        if n then add(versions, n, 'folder:' .. folder, 'folderVersion', 50) break end
+    end
+    if isFile(P.join(root, 'conf/clientoptions.json')) and isDir(P.join(root, 'bin')) and result.layout == 'unknown' then
+        result.layout = 'cipsoft-qt'
+    end
+
     local function choose(group, label)
         if not next(group) then
             result.blockers[#result.blockers + 1] = 'Missing reliable ' .. label
