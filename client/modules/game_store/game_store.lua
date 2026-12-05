@@ -535,8 +535,11 @@ end
 -- =============================================*/
 
 function onStoreInit(url, coinsPacketSize)
-    if not GameStore.website.IMAGES_URL then
-        GameStore.website.IMAGES_URL = url
+    if type(url) == 'string' and url ~= '' then
+        -- Paths are joined as "/13/x.png": a base ending with "/" gave "//",
+        -- which some image hosts (Gunzodus) answer with a relative redirect
+        -- the HTTP client cannot follow.
+        GameStore.website.IMAGES_URL = url:gsub('/+$', '')
     end
 end
 
