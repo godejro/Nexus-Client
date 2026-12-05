@@ -356,8 +356,18 @@ local function tryLogin(charInfo, tries)
         tostring(charInfo.worldHost),
         tonumber(charInfo.worldPort) or 0))
 
+    -- Diagnostics: a profile with "recordPackets": true records the server's
+    -- packets of this session to records/<profile>_<date>.rec (the first
+    -- outgoing packet, which carries the login data, is never written).
+    local recordTo = ''
+    local okProfile, profile = pcall(function() return modules.client_profiles.getActiveProfile() end)
+    if okProfile and type(profile) == 'table' and profile.recordPackets == true then
+        recordTo = (tostring(profile.id or 'server'):gsub('[^%w%.%-]', '_')) .. '_' .. os.date('%Y%m%d_%H%M%S') .. '.rec'
+        g_logger.info('[Game Login] recording packets to records/' .. recordTo)
+    end
+
     g_game.loginWorld(G.account, G.password, charInfo.worldName, charInfo.worldHost, charInfo.worldPort,
-                      charInfo.characterName, G.authenticatorToken, G.sessionKey)
+                      charInfo.characterName, G.authenticatorToken, G.sessionKey, recordTo)
 
     loadBox = displayCancelBox(tr('Please wait'), tr('Connecting to game server...'))
     connect(loadBox, {
