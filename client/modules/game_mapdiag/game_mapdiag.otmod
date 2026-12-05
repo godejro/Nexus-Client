@@ -1,0 +1,10 @@
+Module
+  name: game_mapdiag
+  description: Short diagnostics after login: animated items near the player and balance seen by market/NPC windows (nexus_client.log)
+  author: Nexus
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1150
+  scripts: [ mapdiag ]
+  @onLoad: init()
+  @onUnload: terminate()
