@@ -787,7 +787,14 @@ function EnterGame.tryHttpLogin(clientVersion, httpLogin)
             token = G.authenticatorToken or "",
             rememberEmail = true
         }
+        local fields = G.loginFields or {}
+        for key, value in pairs(fields) do
+            if request[key] == nil then request[key] = value end
+        end
         local accountName = not tostring(G.account or ''):find('@', 1, true)
+        if accountName and G.loginAccountField == 'email' then
+            accountName = false   -- the account name already goes in "email"
+        end
         if accountName then
             -- login.php (MyAAC and others) looks up "email" first and only
             -- reads "accountname" when no email was given, so an account
@@ -1032,6 +1039,7 @@ function EnterGame.doLogin()
     local manager = getProfileManager()
     local selectedProfileId = getSelectedProfileId()
     local activeProfile
+    G.loginFields, G.loginAccountField = nil, nil
 
     if selectedProfileId ~= '' and manager then
         local success, applied, profileErrors, profileWarnings, repairable = pcall(manager.applyProfile, selectedProfileId)
@@ -1052,6 +1060,18 @@ function EnterGame.doLogin()
             g_logger.warning('[ProfileManager] ' .. tostring(warning))
         end
         activeProfile = manager.getActiveProfile()
+        -- Extra fields of the server's own client login (profile.loginFields,
+        -- e.g. clientversion), and where the account name goes
+        -- (profile.loginAccountField = 'email' for CipSoft-style servers).
+        G.loginFields = {}
+        if type(activeProfile.loginFields) == 'table' then
+            for key, value in pairs(activeProfile.loginFields) do G.loginFields[key] = value end
+        end
+        if G.loginFields.clientversion == nil and type(activeProfile.clientVersionString) == 'string'
+            and activeProfile.clientVersionString:match('%S') then
+            G.loginFields.clientversion = activeProfile.clientVersionString
+        end
+        G.loginAccountField = activeProfile.loginAccountField
         G.host = (activeProfile.loginUrl and activeProfile.loginUrl:match('%S') and activeProfile.loginUrl) or activeProfile.host
         G.port = tonumber(activeProfile.loginPort)
         clientVersion = tonumber(activeProfile.clientVersion)

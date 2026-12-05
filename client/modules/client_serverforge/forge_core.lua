@@ -815,6 +815,35 @@ function F.detectClient(source, runtime)
         for value, number in pairs(fullVersions) do if number == client and value:match('^%d+%.%d%d%.') then full[#full + 1] = value end end
         table.sort(full)
         if #full == 1 then oset(values, 'clientVersionString', full[1]) end
+        if values.clientVersionString == nil and result.layout == 'cipsoft-qt' and found.candidates[1] then
+            -- No build string in the client (Gunzodus): the same CipSoft build
+            -- (identical appearances file) already installed for another
+            -- server names it, e.g. 15.30.a30dad.
+            local appearances
+            for _, e in ipairs(list(found.candidates[1].path)) do
+                if e.file and e.name:match('^appearances%-%x+%.dat$') then appearances = e.name break end
+            end
+            local here, seen, matches = F.root(), {}, {}
+            for _, e in ipairs(appearances and list(P.join(here, 'profiles')) or {}) do
+                local okP, other = pcall(loadJson, P.join(here, 'profiles', e.name, 'profile.json'))
+                if e.dir and okP and type(other) == 'table' and tonumber(other.clientVersion) == client
+                    and type(other.clientVersionString) == 'string' and type(other.assetPath) == 'string'
+                    and isFile(P.join(here, (other.assetPath:gsub('^/+', '')), appearances)) and not seen[other.clientVersionString] then
+                    seen[other.clientVersionString] = true
+                    matches[#matches + 1] = other.clientVersionString
+                end
+            end
+            if #matches == 1 then
+                oset(values, 'clientVersionString', matches[1])
+                result.warnings[#result.warnings + 1] = 'Build ' .. matches[1] .. ' taken from an installed server with the same assets.'
+            end
+        end
+        if result.layout == 'cipsoft-qt' then
+            -- CipSoft-style login: account name in "email", plus the build
+            -- the server checks ("outdated client" otherwise).
+            oset(values, 'loginType', 'http-json')
+            oset(values, 'loginAccountField', 'email')
+        end
         if launcher then
             oset(values, 'transport', launcher.transport)
             oset(values, 'gamePort', launcher.gamePort)
@@ -1514,7 +1543,7 @@ function F.install(root, assets, values, exe, expectedFingerprint, update, repla
         for k in pairs(old) do oldKeys[#oldKeys + 1] = k end
         table.sort(oldKeys)
         for _, k in ipairs(oldKeys) do oset(profile, k, old[k]) end
-        for _, k in ipairs({ 'name', 'host', 'loginType', 'loginUrl', 'loginPort', 'gamePort', 'gameHost', 'gameHostPolicy', 'clientOs', 'transport', 'handshakeEvidence' }) do
+        for _, k in ipairs({ 'name', 'host', 'loginType', 'loginAccountField', 'loginUrl', 'loginPort', 'gamePort', 'gameHost', 'gameHostPolicy', 'clientOs', 'transport', 'handshakeEvidence' }) do
             if values[k] ~= nil then oset(profile, k, values[k]) end
         end
         if not profile.name then oset(profile, 'name', slug) end
