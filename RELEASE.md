@@ -1,3 +1,5 @@
+- **Odporność na nowe serwery:** błędny format pakietu okna (sklep, market, prey, bestiary, cyclopedia, imbuement, questy itd.) nie kończy już gry błędem 134. Klient pomija tylko dane tego okna, wyświetla jednorazowy komunikat i zapisuje szczegóły w packet.log. Błędy mapy i postaci nadal rozłączają, bo dalsza gra na złej mapie byłaby gorsza.
+- Diagnostyka „migających” przedmiotów: kratki, które serwer zmienia wiele razy w kilka sekund, trafiają do logu z ID przedmiotów ([MapChurn]).
 - **Sklep na Gunzodusie:** otwarcie sklepu (np. kupno slotu prey) zrywało połączenie, bo serwer wysyła jedno pole ofert w starszym formacie. Klient sam rozpoznaje format każdego serwera, a nieczytelny pakiet sklepu jest pomijany zamiast rozłączać grę.
 - **Obrazki w sklepie:** adres z podwójnym „/” blokował pobieranie obrazków; po zmianie serwera sklep brał obrazki z poprzedniego serwera.
 - Log zapisuje pierwsze wartości balansu (bank, złoto, coiny) po zalogowaniu — do diagnozy brakującego balansu.

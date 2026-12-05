@@ -1395,6 +1395,7 @@ local locale = {
         ["Count / SubType"] = "Ilosc / podtyp",
         ["Tasks"] = "Zadania",
         ["Do you really want to abort this task?"] = "Na pewno przerwac to zadanie?",
+        ["%s: this server sends data in an unknown format. That window may be incomplete; the game keeps running."] = "%s: ten serwer wysyla dane w nieznanym formacie. To okno moze byc niepelne, gra dziala dalej.",
     }
 }
 modules.client_locales.installLocale(locale)
