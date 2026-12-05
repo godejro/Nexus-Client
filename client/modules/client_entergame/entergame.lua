@@ -787,51 +787,69 @@ function EnterGame.tryHttpLogin(clientVersion, httpLogin)
             token = G.authenticatorToken or "",
             rememberEmail = true
         }
-        if not tostring(G.account or ''):find('@', 1, true) then
+        local accountName = not tostring(G.account or ''):find('@', 1, true)
+        if accountName then
             -- login.php (MyAAC and others) looks up "email" first and only
             -- reads "accountname" when no email was given, so an account
-            -- name must not be sent in "email" too.
+            -- name is first sent without "email". Servers whose own client
+            -- puts the account name into "email" (CipSoft-style endpoints,
+            -- e.g. Gunzodus) are tried that way after a refusal.
             request.email = ''
             request.accountname = G.account
             request.account = G.account
             request.name = G.account
         end
-        HTTP.postJSON(url, request, function(data, err)
-            HTTP.timeout = oldTimeout
+        local requestId = G.requestId
+        local retried = false
+        local function send()
+            HTTP.postJSON(url, request, function(data, err)
+                if G.requestId ~= requestId then return end
+                HTTP.timeout = oldTimeout
 
-            if err then
-                EnterGame.loginFailed(G.requestId, err, nil)
-                return
-            end
+                if err then
+                    EnterGame.loginFailed(G.requestId, err, nil)
+                    return
+                end
 
-            if type(data) ~= "table" then
-                EnterGame.loginFailed(G.requestId, "Invalid login response.", nil)
-                return
-            end
+                if type(data) ~= "table" then
+                    EnterGame.loginFailed(G.requestId, "Invalid login response.", nil)
+                    return
+                end
 
-            local errorMessage = data.error or data.errorMessage
-            if type(errorMessage) == "table" then
-                errorMessage = errorMessage.message or errorMessage.description
-            end
-            if not errorMessage and data.success == false then
-                errorMessage = data.message or "Login failed."
-            end
-            if not errorMessage and not data.playdata and not data.playData and data.message then
-                errorMessage = data.message
-            end
-            if errorMessage then
-                EnterGame.loginFailed(G.requestId, tostring(errorMessage), data.errorCode)
-                return
-            end
+                local errorMessage = data.error or data.errorMessage
+                if type(errorMessage) == "table" then
+                    errorMessage = errorMessage.message or errorMessage.description
+                end
+                if not errorMessage and data.success == false then
+                    errorMessage = data.message or "Login failed."
+                end
+                if not errorMessage and not data.playdata and not data.playData and data.message then
+                    errorMessage = data.message
+                end
+                if errorMessage then
+                    g_logger.info(string.format('[Login] %s refused (%s): %s', url,
+                        accountName and (retried and 'account name in email' or 'account name') or 'email', tostring(errorMessage)))
+                    if accountName and not retried then
+                        retried = true
+                        request.email = G.account
+                        HTTP.timeout = 15
+                        send()
+                        return
+                    end
+                    EnterGame.loginFailed(G.requestId, tostring(errorMessage), data.errorCode)
+                    return
+                end
 
-            local playdata = data.playdata or data.playData or data
-            EnterGame.loginSuccess(
-                G.requestId,
-                json.encode(data.session or playdata.session or {}),
-                json.encode(playdata.worlds or data.worlds or {}),
-                json.encode(playdata.characters or data.characters or {})
-            )
-        end)
+                local playdata = data.playdata or data.playData or data
+                EnterGame.loginSuccess(
+                    G.requestId,
+                    json.encode(data.session or playdata.session or {}),
+                    json.encode(playdata.worlds or data.worlds or {}),
+                    json.encode(playdata.characters or data.characters or {})
+                )
+            end)
+        end
+        send()
         return
     end
 
