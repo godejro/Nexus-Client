@@ -55,6 +55,7 @@ local function save(key, value)
 end
 
 -- ---------------------------------------------------------------- notify
+local lastPm = nil -- { name, time } of the PM shown in the newest notification
 local function characterTitle()
     local player = g_game.isOnline() and g_game.getLocalPlayer()
     if not player then return g_app.getName() end
@@ -75,6 +76,7 @@ function notify(kind, text, force)
     if now - (lastNotify[key] or -COOLDOWN_MS) < COOLDOWN_MS then return false end
     lastNotify[key] = now
     g_window.showTrayNotification(characterTitle(), tostring(text or ''), settings.silent == true)
+    if kind ~= 'pm' then lastPm = nil end
     return true
 end
 
@@ -173,11 +175,24 @@ local function scan()
     seenPlayers = now
 end
 
+-- Clicking a private-message notification opens the chat with its sender
+-- (lastPm is declared next to notify()).
+
+local function openPrivateChat(name)
+    local console = modules.game_console
+    if not g_game.isOnline() or not console or not console.addPrivateChannel then return end
+    console.addPrivateChannel(name)
+    if console.isChatEnabled and not console.isChatEnabled() and console.toggleChat then console.toggleChat() end
+    if console.consoleTextEdit then console.consoleTextEdit:focus() end
+end
+
 local function onTalk(name, level, mode, text)
     if mode == MessageModes.PrivateFrom then
         local message = tostring(text or '')
         if #message > 120 then message = message:sub(1, 117) .. '...' end
-        notify('pm', name .. ': ' .. message)
+        if notify('pm', name .. ': ' .. message) then
+            lastPm = { name = name, time = g_clock.millis() }
+        end
     end
 end
 
@@ -224,6 +239,15 @@ local function quietSounds(quiet)
 end
 
 local function onTrayEvent(name)
+    if name == 'notification-click' then
+        -- Only the newest notification is clickable in Windows; a PM older
+        -- than 10 minutes is not reopened.
+        if lastPm and g_clock.millis() - lastPm.time < 600000 then
+            local who = lastPm.name
+            scheduleEvent(function() openPrivateChat(who) end, 50)
+        end
+        return
+    end
     if name == 'hidden' then
         quietSounds(true)
         -- An open browser would keep using memory while nobody looks at it.

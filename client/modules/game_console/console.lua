@@ -1814,8 +1814,12 @@ function onTalk(name, level, mode, message, channelId, creaturePos)
         if mode == MessageModes.Yell and isIgnoringYelling() then
             return
         elseif speaktype.private and isIgnoringPrivate() and not isNpcMode then
+            g_logger.info('[Chat] private message from ' .. tostring(name) .. ' hidden: "Ignore private messages" is on (Ignore list settings)')
             return
         elseif isIgnored(name) then
+            if speaktype.private then
+                g_logger.info('[Chat] private message from ' .. tostring(name) .. ' hidden: player is on the ignore list / not whitelisted')
+            end
             return
         end
     end
