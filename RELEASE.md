@@ -1,3 +1,4 @@
+- **Daily Reward na Gunzodusie:** serwer wysyła krótszą wersję pakietu ściany nagród (bez pola „pozostały czas”). Klient jej nie rozumiał i okno się nie otwierało; teraz obsługuje obie wersje.
 - **Grafiki serwerów z własnymi arkuszami sprite’ów (Gunzodus):** klient odwracał arkusze zapisane „od góry”, przez co przedmioty i klatki animacji pokazywały cudze sprite’y (np. złota gablota „G” jako skorpion). Klient czyta teraz orientację z nagłówka pliku.
 - Usunięto diagnostykę balansu i animacji (game_mapdiag).
 - Diagnostyka nowych serwerów (game_mapdiag): przez 2 minuty po zalogowaniu log zapisuje animowane przedmioty w pobliżu ([ItemAnim]), a przy otwarciu Marketu/handlu z NPC — balans widziany przez klienta ([BalanceView]).
