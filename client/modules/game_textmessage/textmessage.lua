@@ -201,27 +201,6 @@ MessageTypes = {
 
 messagesPanel = nil
 
--- A window packet in a format this client does not know was skipped by the
--- protocol (the game keeps running). Told once per window per session.
-local packetNotices = {}
-local WINDOW_NAMES = {
-    { 'parseStore', 'Store' }, { 'parseMarket', 'Market' }, { 'parsePrey', 'Prey' },
-    { 'parseBestiary', 'Bestiary' }, { 'parseBosstiary', 'Bosstiary' }, { 'parseCyclopedia', 'Cyclopedia' },
-    { 'parseImbuement', 'Imbuement' }, { 'parseQuest', 'Quest log' }, { 'parseForge', 'Forge' },
-    { 'parseOpenForge', 'Forge' }, { 'parseOpenWheelWindow', 'Wheel of Destiny' }, { 'parseTaskBoard', 'Task board' },
-}
-
-local function onPacketFormatSkipped(parser, opcode)
-    local name = parser
-    for _, pair in ipairs(WINDOW_NAMES) do
-        if parser:sub(1, #pair[1]) == pair[1] then name = pair[2] break end
-    end
-    if packetNotices[name] then return end
-    packetNotices[name] = true
-    displayMessage(MessageModes.Failure, tr('%s: this server sends data in an unknown format. That window may be incomplete; the game keeps running.', name))
-end
-
-local function resetPacketNotices() packetNotices = {} end
 
 function init()
     for messageMode, _ in pairs(MessageTypes) do
@@ -229,7 +208,6 @@ function init()
     end
 
     connect(g_game, 'onGameEnd', clearMessages)
-    connect(g_game, { onPacketFormatSkipped = onPacketFormatSkipped, onGameStart = resetPacketNotices })
     messagesPanel = g_ui.loadUI('textmessage', modules.game_interface.getRootPanel())
 end
 
@@ -239,7 +217,6 @@ function terminate()
     end
 
     disconnect(g_game, 'onGameEnd', clearMessages)
-    disconnect(g_game, { onPacketFormatSkipped = onPacketFormatSkipped, onGameStart = resetPacketNotices })
     clearMessages()
     messagesPanel:destroy()
     messagesPanel = nil

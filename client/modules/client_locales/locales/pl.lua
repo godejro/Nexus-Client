@@ -1395,7 +1395,11 @@ local locale = {
         ["Count / SubType"] = "Ilosc / podtyp",
         ["Tasks"] = "Zadania",
         ["Do you really want to abort this task?"] = "Na pewno przerwac to zadanie?",
-        ["%s: this server sends data in an unknown format. That window may be incomplete; the game keeps running."] = "%s: ten serwer wysyla dane w nieznanym formacie. To okno moze byc niepelne, gra dziala dalej.",
+        ["%s: server uses its own format (%s). Recognised and handled - fixed."] = "%s: serwer uzywa wlasnego formatu (%s). Rozpoznano i obsluzono - naprawione.",
+        ["%s%s: unknown server format. Window data skipped, game keeps running. Details in packet.log."] = "%s%s: nieznany format serwera. Dane okna pominiete, gra dziala dalej. Szczegoly w packet.log.",
+        ["%s%s: %s - connection closed (ERROR 134). Not fixed automatically, details in packet.log."] = "%s%s: %s - polaczenie zerwane (ERROR 134). Nie naprawiono automatycznie, szczegoly w packet.log.",
+        ["packet unknown to this client"] = "pakiet nieznany temu klientowi",
+        ["unknown server format"] = "nieznany format serwera",
     }
 }
 modules.client_locales.installLocale(locale)

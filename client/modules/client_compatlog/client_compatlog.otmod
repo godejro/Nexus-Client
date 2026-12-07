@@ -1,0 +1,10 @@
+Module
+  name: client_compatlog
+  description: Corner log of server packet format problems: what failed and whether the client handled it
+  author: Nexus
+  sandboxed: true
+  autoload: true
+  autoload-priority: 160
+  scripts: [ compatlog ]
+  @onLoad: init()
+  @onUnload: terminate()
