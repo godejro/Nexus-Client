@@ -1,4 +1,3 @@
-- **Liczby obrażeń:** każde trafienie pokazuje własną liczbę (jedna nad drugą), jak w kliencie Tibii. Wcześniej trafienia tego samego koloru na jednej kratce sumowały się w jedną liczbę i obrażenia wyglądały na spóźnione.
 - **Kliknięcie powiadomienia o prywatnej wiadomości** otwiera czat z nadawcą i ustawia kursor w polu pisania.
 - Log zapisuje, gdy prywatna wiadomość zostaje ukryta przez ustawienia ignorowania (Ignore private messages / lista ignorowanych).
 - **Log problemów z serwerem w rogu ekranu:** gdy nowy serwer wyśle dane w nieznanym formacie, w prawym górnym rogu pojawia się krótka linia: co padło (np. Daily Reward 0xE2) i co klient zrobił — **zielona**: rozpoznano i obsłużono (naprawione), **żółta**: dane okna pominięte, gra działa, **czerwona**: połączenie zerwane (ERROR 134), szczegóły w packet.log. Linia znika po 15 s (błąd po 30 s), kliknięcie ją zamyka.
