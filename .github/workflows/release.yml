@@ -71,10 +71,9 @@ jobs:
           $count = @(Get-ChildItem $target -Recurse -File).Count
           if ($count -eq 0) { throw 'CWELBOT is empty.' }
           # Bot add-ons (CWELBOT/dodatki/*) are installed as client mods
-          # (mods/nexus_dodatki, mods/nexus_dodatki_start). Shipped only when
-          # the repository variable SHIP_DODATKI is 1: clients older than the
-          # updater that knows these folders would reject the whole release.
-          if ('${{ vars.SHIP_DODATKI }}' -eq '1' -and (Test-Path "$target/dodatki")) {
+          # (mods/nexus_dodatki, mods/nexus_dodatki_start). Clients from
+          # v2026.12.10.3 on know these folders; older ones need the full package.
+          if (Test-Path "$target/dodatki") {
             foreach ($folder in @('nexus_dodatki', 'nexus_dodatki_start')) {
               if (Test-Path "$target/dodatki/$folder") {
                 $dest = "client/mods/$folder"
