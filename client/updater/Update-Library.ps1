@@ -132,7 +132,7 @@ function Test-NexusProgramPath([string]$Name) {
     if ($Name -match '^updater/(Start-Nexus|Update-Library)\.ps1$') { return $true }
     if ($Name -match '^data/(cursors|fonts|images|styles|particles)/.+\.(lua|otui|png|otfont|otps|cur|ani|css)$') { return $true }
     if ($Name -match '^modules/.+\.(lua|otui|otmod|html|css|png|otfont|glsl|vert|frag|json)$') { return $true }
-    if ($Name -match '^mods/(client_mods|client_profiles|client_textedit|game_buttons|game_itemselector|game_tasks)/.+\.(lua|otui|otmod|png|html|css|json)$') { return $true }
+    if ($Name -match '^mods/(client_mods|client_profiles|client_textedit|game_buttons|game_itemselector|game_tasks|nexus_dodatki|nexus_dodatki_start)/.+\.(lua|otui|otmod|png|html|css|json)$') { return $true }
     if ($Name -match '^CWELBOT/nexus_bot/(core|ui|assets)/.+\.(lua|otui|png|ogg|wav|mp3|otfont|json)$') { return $true }
     if ($Name -match '^CWELBOT/nexus_bot/[^/]+\.(lua|otmod)$') { return $true }
     return $false

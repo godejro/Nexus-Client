@@ -149,7 +149,7 @@ local function programPath(path)
   local code={lua=true,otui=true,otmod=true,html=true,css=true,png=true,otfont=true,glsl=true,vert=true,frag=true,json=true}
   if path:match('^modules/.+') then return code[extension]==true end
   local mod=path:match('^mods/([^/]+)/')
-  if mod and ({client_mods=true,client_profiles=true,client_textedit=true,game_buttons=true,game_itemselector=true,game_tasks=true})[mod] then return code[extension]==true end
+  if mod and ({client_mods=true,client_profiles=true,client_textedit=true,game_buttons=true,game_itemselector=true,game_tasks=true,nexus_dodatki=true,nexus_dodatki_start=true})[mod] then return code[extension]==true end
   local data=path:match('^data/([^/]+)/')
   if data and ({cursors=true,fonts=true,images=true,styles=true,particles=true})[data] then return ({lua=true,otui=true,png=true,otfont=true,otps=true,cur=true,ani=true,css=true})[extension]==true end
   if path:match('^CWELBOT/nexus_bot/[^/]+%.lua$') or path:match('^CWELBOT/nexus_bot/[^/]+%.otmod$') then return true end
