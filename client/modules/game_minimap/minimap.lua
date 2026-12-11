@@ -406,6 +406,26 @@ local function mapChunkNames(assetsDir)
     return names
 end
 
+-- Some servers ship the real Tibia minimap with their own custom world (e.g.
+-- Vantoria: chunks around x 32000, the world around x 1000-2000). Such files
+-- never cover the player: say so instead of "installed" or a useless download.
+local function chunksCoverPosition(names, pos)
+    if not pos then return true end
+    local any = false
+    for _, name in ipairs(names) do
+        local lod, cx, cy, z = name:match('^minimap%-(%d+)%-(%d+)%-(%d+)%-(%d+)%-')
+        if lod then
+            any = true
+            local size = 512 * tonumber(lod) / 32
+            local x, y = tonumber(cx) * 32, tonumber(cy) * 32
+            if tonumber(z) == pos.z and pos.x >= x and pos.x < x + size and pos.y >= y and pos.y < y + size then
+                return true
+            end
+        end
+    end
+    return not any
+end
+
 local function reloadFullMinimap()
     g_satelliteMap.clear()
     loadedStaticMinimapFloors = {}
@@ -642,6 +662,11 @@ function downloadFullMinimap()
     local names = mapChunkNames(assetsDir)
     if #names == 0 then
         showMinimapError(tr('This server\'s client files contain no full map. The minimap is filled while you explore.'))
+        return
+    end
+    local player = g_game.getLocalPlayer()
+    if player and not chunksCoverPosition(names, player:getPosition()) then
+        displayInfoBox(tr('Full minimap'), tr('This server\'s client files contain a minimap of a different world (not this server\'s map), so there is nothing to install. The minimap is filled while you explore.'))
         return
     end
     local probe
@@ -1018,6 +1043,11 @@ function mapController:onGameStart()
             if g_resources.fileExists(assetsDir .. '/' .. name) then installed = installed + 1 end
         end
         fullMapNotice[serverKey] = true
+        local player = g_game.getLocalPlayer()
+        if player and not chunksCoverPosition(names, player:getPosition()) then
+            g_logger.info(string.format('[Minimap] Full map of %s covers a different world than the server map, not used', serverKey))
+            return
+        end
         g_logger.info(string.format('[Minimap] Full map of %s: %d of %d files installed', serverKey, installed, #names))
         if installed == 0 and modules.game_textmessage then
             modules.game_textmessage.displayStatusMessage(tr('The full minimap of this server is not downloaded yet: right-click the minimap and choose Download full minimap.'))

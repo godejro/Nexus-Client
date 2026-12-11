@@ -851,6 +851,7 @@ local locale = {
         ["Windows did not start the copy (PowerShell is not available)."] = "Windows nie rozpoczal kopiowania (brak PowerShell).",
         ["Looking for this server's client and copying the full minimap in the background..."] = "Szukanie klienta tego serwera i kopiowanie pelnej minimapy w tle...",
         ["Downloading the full minimap of this server in the background..."] = "Pobieranie pelnej minimapy tego serwera w tle...",
+        ["This server's client files contain a minimap of a different world (not this server's map), so there is nothing to install. The minimap is filled while you explore."] = "Pliki klienta tego serwera zawieraja minimape innego swiata (nie mape tego serwera), wiec nie ma czego instalowac. Minimapa uzupelnia sie podczas zwiedzania.",
         ["Still searching this computer for the server's client..."] = "Nadal szukam klienta serwera na tym komputerze...",
         ["Finding and copying the full minimap takes too long. Try again."] = "Szukanie i kopiowanie pelnej minimapy trwa za dlugo. Sprobuj ponownie.",
         ["Copying the full minimap failed: %s"] = "Kopiowanie pelnej minimapy nie udalo sie: %s",
