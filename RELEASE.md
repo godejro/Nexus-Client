@@ -1,3 +1,4 @@
+- **Pobieranie pełnej minimapy (Vantoria i inne serwery z archiwum assetów):** gdy na komputerze nie ma klienta serwera, „Download full minimap” pobiera mapę w tle prosto z oficjalnego archiwum serwera (np. vantoria.net/downloads/assets-…zip) i wypakowuje tylko pliki mapy. Gra nie przycina, archiwum jest kasowane po wypakowaniu.
 - **Dodatki bota przychodzą z aktualizacją:** foldery `mods/nexus_dodatki` i `mods/nexus_dodatki_start` (Cleave priority, waypoint dialog, poprawne nazwy itemów, Mapclick i reszta) instalują się same razem z botem. Klient starszy niż v2026.12.10.3 musi raz pobrać pełną paczkę.
 - **Aktualizacja przygotowana na dodatki bota:** updater zna teraz foldery `mods/nexus_dodatki` i `mods/nexus_dodatki_start`. Gdy wszyscy zaktualizują klienta, dodatki zaczną przychodzić z aktualizacją razem z botem.
 - **Kliknięcie powiadomienia o prywatnej wiadomości** otwiera czat z nadawcą i ustawia kursor w polu pisania.

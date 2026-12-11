@@ -479,11 +479,41 @@ local function importedSourceFolders()
     return folders
 end
 
+-- The publisher's own HTTPS asset archive (e.g. Vantoria's assets-x.zip):
+-- the full map can be downloaded from it when no client is on this computer.
+local function publisherArchiveUrl()
+    local manager = modules.client_profiles
+    local profile = manager and manager.getActiveProfile and manager.getActiveProfile() or nil
+    if not profile then return nil end
+    local integrity = profile.sourceIntegrity
+    if type(integrity) ~= 'table' and profile.id and tostring(profile.id):match('^[%w_.%-]+$') then
+        local path = '/profiles/' .. profile.id .. '/profile.json'
+        if g_resources.fileExists(path) then
+            local ok, data = pcall(function() return json.decode(g_resources.readFileContents(path)) end)
+            integrity = ok and type(data) == 'table' and data.sourceIntegrity or nil
+        end
+    end
+    local url = type(integrity) == 'table' and integrity.archiveUrl or nil
+    if type(url) ~= 'string' or url == '' then
+        local okRules, rules = pcall(function()
+            return json.decode(g_resources.readFileContents('/modules/client_profiles/publisher-catalogs.json'))
+        end)
+        for _, rule in ipairs(okRules and type(rules) == 'table' and rules or {}) do
+            if rule.host == profile.host and tonumber(rule.client) == tonumber(profile.clientVersion) then
+                url = rule.url
+                break
+            end
+        end
+    end
+    if type(url) == 'string' and url:match('^https://[%w%.%-]+/[%w%._%-/]+%.zip$') then return url end
+    return nil
+end
+
 -- Finds the server's own client by itself: first the folder Nexus Studio
 -- imported from and the last folder that worked, then a background search of
 -- the usual places (Desktop, Downloads, Documents, AppData, Program Files and
 -- the drives) for a map file this server's client must have.
-local function copyMapChunks(candidates, probe, names, targetDir)
+local function copyMapChunks(candidates, probe, names, targetDir, archiveUrl)
     local resultName = '/nexus-map-copy-' .. getMinimapProfileKey() .. '.txt'
     local resultPath = g_resources.getWriteDir():gsub('[/\\]+$', '') .. resultName
     if g_resources.fileExists(resultName) then
@@ -499,6 +529,21 @@ local function copyMapChunks(candidates, probe, names, targetDir)
         'function Test-Src($d) { if (-not $d) { return $null }; foreach ($c in @($d, (Join-Path $d \'assets\'))) { if ((Test-Path -LiteralPath (Join-Path $c $probe)) -and ([IO.Path]::GetFullPath($c).TrimEnd([char]92) -ne $dstFull)) { return $c } }; return $null }',
         '$src=$null',
         'foreach ($c in ' .. psList(candidates) .. ') { $src = Test-Src $c; if ($src) { break } }',
+        '$url=' .. psQuote(archiveUrl or ''),
+        '$fromArchive=$false',
+        'if (-not $src -and $url) {',
+        '  $zip=Join-Path $env:TEMP (\'nexus-map-\' + [Guid]::NewGuid().ToString(\'N\') + \'.zip\')',
+        '  try {',
+        "    & (Join-Path ([Environment]::SystemDirectory) 'curl.exe') -fsSL --proto '=https' --proto-redir '=https' --retry 2 --max-time 900 --max-filesize 1073741824 -o $zip $url",
+        '    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $zip)) {',
+        '      Add-Type -AssemblyName System.IO.Compression.FileSystem',
+        '      $a=[IO.Compression.ZipFile]::OpenRead($zip); $n=0',
+        '      try { foreach ($e in $a.Entries) { if ($e.FullName -match \'^(?:[^/]+/)*((?:minimap|satellite|subarea)-[A-Za-z0-9_.-]+\\.bmp\\.lzma)$\') { $t=Join-Path $dst $Matches[1]; if (-not (Test-Path -LiteralPath $t)) { [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $t); $n++ } } } } finally { $a.Dispose() }',
+        "      Set-Content -LiteralPath $out -Value @('0', ('archive:' + $url), [string]$n) -Encoding utf8; $fromArchive=$true",
+        '    }',
+        '  } finally { if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip -Force } }',
+        '  if ($fromArchive) { exit }',
+        '}',
         'if (-not $src) {',
         '  $roots=@()',
         "  foreach ($n in @('Desktop','Downloads','Documents','OneDrive')) { $roots += (Join-Path $env:USERPROFILE $n) }",
@@ -534,7 +579,9 @@ local function copyMapChunks(candidates, probe, names, targetDir)
         return
     end
     if modules.game_textmessage then
-        modules.game_textmessage.displayStatusMessage(tr('Looking for this server\'s client and copying the full minimap in the background...'))
+        modules.game_textmessage.displayStatusMessage(archiveUrl
+            and tr('Downloading the full minimap of this server in the background...')
+            or tr('Looking for this server\'s client and copying the full minimap in the background...'))
     end
     local started_at = g_clock.millis()
     local notifiedSlow = false
@@ -570,7 +617,7 @@ local function copyMapChunks(candidates, probe, names, targetDir)
             return
         end
         local found = text:match('[\r\n]+([^\r\n]+)')
-        if found and code < 8 then
+        if found and code < 8 and not found:match('^archive:') then
             g_settings.set(MAP_SOURCE_SETTING .. getMinimapProfileKey(), found)
         end
         local copied, missing = 0, 0
@@ -621,7 +668,7 @@ function downloadFullMinimap()
         candidates[#candidates + 1] = saved
     end
     mapDownload = true
-    copyMapChunks(candidates, probe, names, targetDir)
+    copyMapChunks(candidates, probe, names, targetDir, publisherArchiveUrl())
 end
 
 function importMinimap()

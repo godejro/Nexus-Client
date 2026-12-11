@@ -850,6 +850,7 @@ local locale = {
         ["The full minimap of this server is ready."] = "Pelna minimapa tego serwera jest gotowa.",
         ["Windows did not start the copy (PowerShell is not available)."] = "Windows nie rozpoczal kopiowania (brak PowerShell).",
         ["Looking for this server's client and copying the full minimap in the background..."] = "Szukanie klienta tego serwera i kopiowanie pelnej minimapy w tle...",
+        ["Downloading the full minimap of this server in the background..."] = "Pobieranie pelnej minimapy tego serwera w tle...",
         ["Still searching this computer for the server's client..."] = "Nadal szukam klienta serwera na tym komputerze...",
         ["Finding and copying the full minimap takes too long. Try again."] = "Szukanie i kopiowanie pelnej minimapy trwa za dlugo. Sprobuj ponownie.",
         ["Copying the full minimap failed: %s"] = "Kopiowanie pelnej minimapy nie udalo sie: %s",
