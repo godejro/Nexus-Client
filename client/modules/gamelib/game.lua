@@ -68,7 +68,22 @@ function g_game.getSupportedClients()
     return supportedClients
 end
 
-g_gameConfig.setLastSupportedVersion(supportedClients[#supportedClients])
+-- No upper limit: any newer client (15.40, 16.x ... 99.99) is accepted
+-- automatically. Features are enabled by "version >= X", so a new version
+-- gets everything the newest known one has; packets that changed show up
+-- in the corner compat log instead of blocking the login.
+g_gameConfig.setLastSupportedVersion(9999)
+
+-- Versions the profile or server uses that are not in the list above are
+-- added on the fly, so pickers and checks built from this list see them too.
+function g_game.addSupportedClient(version)
+    version = tonumber(version)
+    if not version or version < 740 or version > 9999 then return false end
+    for _, v in ipairs(supportedClients) do if v == version then return true end end
+    table.insert(supportedClients, version)
+    table.sort(supportedClients)
+    return true
+end
 
 -- The client version and protocol version where
 -- unsynchronized for some releases, not sure if this

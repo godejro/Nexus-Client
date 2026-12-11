@@ -186,7 +186,7 @@ local function analyze()
     busy(true)
     resetProgress()
     setStatus('Analiza...', 0, 1)
-    Forge.run(function() return Forge.detectClient(source, runtimeWanted()) end, function(ok, result)
+    Forge.run(function() return Forge.useExistingProfile(Forge.root(), Forge.detectClient(source, runtimeWanted()), source) end, function(ok, result)
         busy(false)
         if not ok then
             setStatus('Blad: ' .. errorText(result), 0, 1)

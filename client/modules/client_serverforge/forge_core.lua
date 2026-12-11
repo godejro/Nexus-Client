@@ -1643,8 +1643,44 @@ function F.install(root, assets, values, exe, expectedFingerprint, update, repla
 end
 
 -- ------------------------------------------------------------ whole import
+-- The same server added again (same login host, or the same client folder)
+-- updates its existing profile instead of creating a second copy of it.
+function F.existingProfileFor(root, values, source)
+    if type(values) ~= 'table' then return nil end
+    local host = lower(values.host):gsub('%.$', '')
+    local folder = source and lower(P.norm(g_forge.absolute(source))) or ''
+    local own = F.safeSlug(tostring(values.id or values.name or ''))
+    if isFile(P.join(root, 'profiles', own, 'profile.json')) then return own end
+    for _, e in ipairs(list(P.join(root, 'profiles'))) do
+        local path = P.join(root, 'profiles', e.name, 'profile.json')
+        if e.dir and isFile(path) then
+            local ok, profile = pcall(loadJson, path)
+            if ok and type(profile) == 'table' then
+                local sameHost = host ~= '' and lower(profile.host):gsub('%.$', '') == host
+                local src = type(profile.sourceIntegrity) == 'table' and tostring(profile.sourceIntegrity.source or '') or ''
+                src = src ~= '' and lower(P.norm(src)):gsub('/assets$', '') or ''
+                local sameFolder = folder ~= '' and src ~= '' and (src == folder or src == folder:gsub('/assets$', ''))
+                if (sameHost or sameFolder) and tonumber(profile.clientVersion) == tonumber(values.clientVersion) then
+                    return e.name
+                end
+            end
+        end
+    end
+    return nil
+end
+
+function F.useExistingProfile(root, detection, source)
+    local slug = detection and detection.values and F.existingProfileFor(root, detection.values, source)
+    if slug and slug ~= detection.values.id then
+        oset(detection.values, 'id', slug)
+        detection.warnings = detection.warnings or {}
+        detection.warnings[#detection.warnings + 1] = "Ten serwer jest juz dodany: aktualizuje profil '" .. slug .. "' zamiast tworzyc kopie."
+    end
+    return detection
+end
+
 function F.importClient(root, source, exe, runtime, update, acceptLocal)
-    local detection = F.detectClient(source, runtime)
+    local detection = F.useExistingProfile(root, F.detectClient(source, runtime), source)
     if #detection.blockers > 0 then return detection end
     local report = F.audit(root, detection.assets, detection.values, exe)
     if F.snapshotNeeded(report, acceptLocal) then

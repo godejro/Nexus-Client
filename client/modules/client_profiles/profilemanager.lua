@@ -497,6 +497,10 @@ function applyProfile(id)
     local protocolVersion = tonumber(activeProfile.protocolVersion)
     -- onClientVersionChange loads assets and can enqueue texture workers.
     -- Select the matching decoder before those callbacks run.
+    if g_game.addSupportedClient then
+        g_game.addSupportedClient(clientVersion)
+        g_game.addSupportedClient(protocolVersion)
+    end
     g_game.setProtocolVersion(protocolVersion)
     if g_game.getClientVersion() == clientVersion then
         g_game.reloadClientFeatures()
