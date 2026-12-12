@@ -190,6 +190,16 @@ Window
       color: #C0C0C0
       anchors.top: parent.top
       anchors.left: parent.left
+    QtButton
+      id: restoreLast
+      anchors.right: parent.right
+      anchors.top: label.bottom
+      margin-top: 5
+      size: 40 20
+      font: small-9px
+      text: Undo
+      !tooltip: tr('Restore the previous saved loot lists')
+      @onClick: QuickLoot.restore()
     CheckBoxCircle
       id: skipped
       text-auto-resize: true

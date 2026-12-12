@@ -9,6 +9,7 @@ deletePresetWindow = nil
 checkSavePresetWindow = nil
 selectedNewPresetRadio = nil
 local summaryVisible = false
+local pendingWheel
 
 wheelPanel = nil
 centerReferencePoint = nil
@@ -94,7 +95,7 @@ function init()
   connect(g_game, {
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
-    onDestinyWheel = WheelOfDestiny.onDestinyWheel,
+    onDestinyWheel = wheelReply,
     --onUnlockGem = GemAtelier.onUnlockGem, --disabled because it's in TODO
     onResourcesBalanceChange = onResourceBalance,
   })
@@ -107,10 +108,11 @@ function init()
 end
 
 function terminate()
+  if pendingWheel then removeEvent(pendingWheel) pendingWheel = nil end
   disconnect(g_game, {
     onGameEnd = onGameEnd,
     onGameStart = onGameStart,
-    onDestinyWheel = WheelOfDestiny.onDestinyWheel,
+    onDestinyWheel = wheelReply,
     --onUnlockGem = GemAtelier.onUnlockGem, --disabled because it's in TODO
     onResourcesBalanceChange = onResourceBalance
   })
@@ -123,6 +125,39 @@ function terminate()
     wheelButton:destroy()
     wheelButton = nil
   end
+end
+
+local function cancelWheel()
+  if pendingWheel then removeEvent(pendingWheel) pendingWheel = nil end
+end
+function requestWheel()
+  local player = g_game.getLocalPlayer()
+  if pendingWheel or not player or not g_game.isOnline() then return end
+  if wheelButton then wheelButton:setOn(false) end
+  pendingWheel = scheduleEvent(function()
+    pendingWheel = nil
+    if g_game.isOnline() and not wheelWindow:isVisible() then
+      if wheelButton then wheelButton:setOn(false) end
+      g_logger.warning('[Wheel] No usable reply in 5s, protocol='..tostring(g_game.getProtocolVersion()))
+      displayInfoBox(tr('Wheel of Destiny'), tr('No reply from this world. Check the character requirements and try again.'))
+    end
+  end, 5000)
+  g_game.openWheel(player:getId())
+end
+function wheelReply(...)
+  cancelWheel()
+  if select(2, ...) == 0 then
+    hide()
+    displayInfoBox(tr('Wheel of Destiny'), tr('The server did not grant access to this character.'))
+    return
+  end
+  local ok, err = pcall(WheelOfDestiny.onDestinyWheel, ...)
+  if not ok then
+    hide()
+    g_logger.warning('[Wheel] Invalid response: '..tostring(err))
+    displayInfoBox(tr('Wheel of Destiny'), tr('Unable to display this server response. See client log.'))
+  end
+  if wheelButton then wheelButton:setOn(wheelWindow:isVisible()) end
 end
 
 function toggle()
@@ -143,16 +178,15 @@ function toggle()
       fragmentWindow:hide()
     end
 
-    g_game.openWheel(g_game.getLocalPlayer():getId())
+    requestWheel()
     wheelWindow:recursiveGetChildById('tabContent'):setVisible(false)
     WheelOfDestiny.onRemoveClick()
-    if wheelButton then
-      wheelButton:setOn(true)
-    end
+
   end
 end
 
 function hide()
+  cancelWheel()
   wheelWindow:ungrabMouse()
   wheelWindow:ungrabKeyboard()
   wheelWindow:hide()
@@ -189,7 +223,7 @@ function onGameEnd()
 end
 
 function show()
-  g_game.openWheel(g_game.getLocalPlayer():getId())
+  requestWheel()
 end
 
 -- check click point

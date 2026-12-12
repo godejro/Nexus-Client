@@ -930,29 +930,18 @@ function sendgemAction(actionType, param, pos)
 	g_logger.debug(string.format("[GemAtelier] Sending action -> type=%d param=%d pos=%d", actionType, param, pos))
 	g_game.gemAction(actionType, param, pos)
 
-	if actionType == 3 then
-		scheduleEvent(function()
-			local gem = GemAtelier.getGemDataById(param)
-			if not gem then
-				g_logger.debug(string.format("[GemAtelier] Failed to toggle lock: gem id=%d not found.", param))
-				return
-			end
-
-			gem.locked = gem.locked == 1 and 0 or 1
-			g_logger.debug(string.format("[GemAtelier] Toggled local lock of gem id=%d -> %s", 
-				param, gem.locked == 1 and "locked" or "unlocked"))
-
-			if lastSelectedGem and lastSelectedGem.locker then
-				lastSelectedGem.locker:setChecked(gem.locked == 1)
-			end
-
-			local lastIndex = lastSelectedGem and lastSelectedGem.gemIndex or 1
-			GemAtelier.showGems(false, lastIndex)
-		end, 300)
-	end
+    -- Fetch authoritative state. Never invert a lock that may already
+    -- have been confirmed by the server.
+    if actionType == 3 then
+        local owner = g_game.getLocalPlayer()
+        scheduleEvent(function()
+            if owner and g_game.isOnline() and owner == g_game.getLocalPlayer()
+              and wheelWindow and not wheelWindow:isDestroyed() and wheelWindow:isVisible() then
+                g_game.openWheel(owner:getId())
+            end
+        end, 450)
+    end
 end
-
-
 
 function GemAtelier.onRevealGem(button, gemType)
 	if not button:isOn() then

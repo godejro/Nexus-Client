@@ -17,7 +17,7 @@ function quickLootController:onInit()
     QuickLoot.data = {
         filter = 1,
         loots = {
-            [0] = {},
+            {},
             {}
         }
     }
@@ -63,7 +63,7 @@ function quickLootController:onGameStart()
 
     local player = g_game.getLocalPlayer()
     quickLootController.ui.information.vipPanel.premium:setOn(not (player and player:isPremium()))
-    QuickLoot.load()
+    if not QuickLoot.load() then return end
 
     g_game.requestQuickLootBlackWhiteList(getFilter(QuickLoot.data.filter),
         #QuickLoot.data.loots[QuickLoot.data.filter], QuickLoot.data.loots[QuickLoot.data.filter])
@@ -74,7 +74,7 @@ function quickLootController:onGameEnd()
         return
     end
     QuickLoot.save()
-    QuickLoot.toggle()
+    QuickLoot.path = nil
     if quickLootController.ui:isVisible() then
         quickLootController.ui:hide()
     end
@@ -82,6 +82,8 @@ end
 
 function QuickLoot.Define()
     function QuickLoot.filter(widget, isChecked)
+        if not QuickLoot.path then return end
+        local previous = QuickLoot.data.filter
         widget:setChecked(true)
 
         isChecked = true
@@ -107,6 +109,7 @@ function QuickLoot.Define()
             QuickLoot.data.filter = 2
         end
 
+        if previous ~= QuickLoot.data.filter then QuickLoot.save(true) end
         g_game.requestQuickLootBlackWhiteList(getFilter(QuickLoot.data.filter),
             #QuickLoot.data.loots[QuickLoot.data.filter], QuickLoot.data.loots[QuickLoot.data.filter])
         QuickLoot.loadFilterItems()
@@ -127,7 +130,9 @@ function QuickLoot.Define()
             return
         end
 
+        if not QuickLoot.path then return end
         table.insert(QuickLoot.data.loots[filter], itemId)
+        QuickLoot.save(true)
 
         g_game.requestQuickLootBlackWhiteList(getFilter(filter),
             #QuickLoot.data.loots[filter], QuickLoot.data.loots[filter])
@@ -136,7 +141,9 @@ function QuickLoot.Define()
         end
     end
     function QuickLoot.clearFilterItems()
+        if not QuickLoot.path then return end
         QuickLoot.data.loots[QuickLoot.data.filter] = {}
+        QuickLoot.save(true)
 
         g_game.requestQuickLootBlackWhiteList(getFilter(QuickLoot.data.filter),
             #QuickLoot.data.loots[QuickLoot.data.filter], QuickLoot.data.loots[QuickLoot.data.filter])
@@ -151,7 +158,9 @@ function QuickLoot.Define()
             return
         end
 
+        if not QuickLoot.path then return end
         table.removevalue(QuickLoot.data.loots[filter], itemId)
+        QuickLoot.save(true)
 
         g_game.requestQuickLootBlackWhiteList(getFilter(filter),
             #QuickLoot.data.loots[filter], QuickLoot.data.loots[filter])
@@ -160,77 +169,88 @@ function QuickLoot.Define()
         end
     end
 
-    function QuickLoot.load()
-        local player = g_game.getLocalPlayer()
-        if not player then
-            return
-        end
-        local file = string.format("/settings/%s_containers.json",
-            player:getName():lower():gsub("%s+", "_"))
-
-        if g_resources.fileExists(file) then
-            local status, result = pcall(function()
-                return json.decode(g_resources.readFileContents(file))
-            end)
-
-            if not status then
-                return g_logger.error("Error while reading containers settings file. " .. result)
+    local function normalized(data)
+        if type(data) ~= 'table' or type(data.loots) ~= 'table' then return end
+        local result = {filter = tonumber(data.filter) == 2 and 2 or 1, loots = {{}, {}}}
+        for i = 1, 2 do
+            local list = data.loots[i] or data.loots[tostring(i)]
+            if type(list) ~= 'table' then return end
+            local seen = {}
+            for _, value in pairs(list) do
+                local id = tonumber(value)
+                if not id or id < 1 or id > 65535 or id % 1 ~= 0 then return end
+                if not seen[id] then table.insert(result.loots[i], id) seen[id] = true end
             end
-
-            if result == nil then
-                QuickLoot.data = {
-                    filter = 1,
-                    loots = {{}, {}}
-                }
-            else
-                QuickLoot.data = result
-            end
-
-        else
-            QuickLoot.data = {
-                filter = 1,
-                loots = {{}, {}}
-            }
         end
+        return result
     end
 
-    function QuickLoot.save()
-        local file = string.format("/settings/%s_containers.json",
-            g_game.getLocalPlayer():getName():lower():gsub("%s+", "_"))
-        -- Item lists with holes (or string keys from an older file) are
-        -- not valid JSON arrays: store them as plain, gap-free lists.
-        local function compact(list)
-            local ids = {}
-            for _, id in pairs(type(list) == 'table' and list or {}) do
-                id = tonumber(id)
-                if id and not table.contains(ids, id) then ids[#ids + 1] = id end
+    local function readList(path)
+        if not g_resources.fileExists(path) then return end
+        local ok, data = pcall(function() return normalized(json.decode(g_resources.readFileContents(path))) end)
+        if ok then return data end
+    end
+
+    local function writeList(path, data)
+        local ok, done = pcall(function()
+            local raw = json.encode(data)
+            if g_resources.writeFileContents(path, raw) == false then return false end
+            return g_resources.readFileContents(path) == raw
+        end)
+        return ok and done
+    end
+
+    local function key(text)
+        return (text:lower():gsub('[^%w%-%.]', function(c) return string.format('_%02x', c:byte()) end))
+    end
+
+    function QuickLoot.load()
+        QuickLoot.path, QuickLoot.dirty = nil, false
+        QuickLoot.data = {filter=1, loots={{},{}}}
+        local player = g_game.getLocalPlayer()
+        if not player or player:getName() == '' then return false end
+        local name = player:getName():lower()
+        local profile = g_game.getActiveProfileId and g_game.getActiveProfileId() or ''
+        local world = g_game.getWorldName() or ''
+        local path = '/settings/loot_'..key(profile)..'__'..key(world)..'__'..key(name)..'_containers.json'
+        local legacy = '/settings/'..name:gsub('%s+', '_')..'_containers.json'
+        local primary = g_resources.fileExists(path) and path or legacy
+        local data = readList(primary) or readList(path..'.bak') or readList(legacy..'.bak')
+        if not data and g_resources.fileExists(primary) then
+            g_logger.warning('[QuickLoot] Invalid lists. Original preserved, no empty filter sent.')
+            return false
+        end
+        QuickLoot.path = path
+        if data then
+            QuickLoot.data = data
+            if primary == legacy and #data.loots[1] + #data.loots[2] > 0 then QuickLoot.save(true) end
+        end
+        return true
+    end
+
+    function QuickLoot.save(changed)
+        local path = QuickLoot.path
+        if changed then QuickLoot.dirty = true end
+        if not path or not QuickLoot.dirty then return end
+        local data = normalized(QuickLoot.data)
+        if not data then return end
+        local old = readList(path)
+        if old and (#old.loots[1] + #old.loots[2] > 0) then
+            if not writeList(path..'.bak',old) then
+                g_logger.warning('[QuickLoot] Backup failed. Keeping previous file.')
+                return
             end
-            table.sort(ids)
-            return ids
         end
-        local loots = QuickLoot.data.loots or {}
-        QuickLoot.data.loots = { compact(loots[1] or loots['1']), compact(loots[2] or loots['2']) }
-        local status, result = pcall(function()
-            return json.encode(QuickLoot.data, 2)
-        end)
+        if writeList(path,data) then QuickLoot.dirty = false
+        else g_logger.warning('[QuickLoot] Save failed, will retry on logout.') end
+    end
 
-        if not status then
-            return g_logger.warning("Error while saving QuickLoot settings. Data won't be saved. Details: " .. result)
-        end
-
-        if result:len() > 104857600 then
-            return g_logger.error("Something went wrong, file is above 100MB, won't be saved")
-        end
-
-        -- Safely attempt to write the file, ignoring errors during logout
-        local writeStatus, writeError = pcall(function()
-            return g_resources.writeFileContents(file, result)
-        end)
-        
-        if not writeStatus then
-            -- Log the error but don't spam the console during normal logout
-            g_logger.debug("Could not save QuickLoot settings during logout: " .. tostring(writeError))
-        end
+    function QuickLoot.restore()
+        local data = QuickLoot.path and readList(QuickLoot.path..'.bak')
+        if not data then return displayInfoBox(tr('Quick Loot'),tr('No saved backup for this character.')) end
+        QuickLoot.data = data
+        QuickLoot.save(true)
+        QuickLoot.filter(data.filter == 2 and quickLootController.ui.filters.accepted or quickLootController.ui.filters.skipped,true)
     end
 
     function QuickLoot.start(quickLootFallbackToMainContainer, lootContainers)
@@ -454,9 +474,9 @@ function QuickLoot.Define()
         end
         QuickLoot.show()
         QuickLoot.loadFilterItems()
-        if QuickLoot.data.filter == 2 and not quickLootController.ui.filters.accepted:isChecked() then
-            quickLootController.ui.filters.accepted:onClick()
-        end
+        local filters = quickLootController.ui.filters
+        local selected = QuickLoot.data.filter == 2 and filters.accepted or filters.skipped
+        if not selected:isChecked() then QuickLoot.filter(selected,true) end
     end
 
     function QuickLoot.show()

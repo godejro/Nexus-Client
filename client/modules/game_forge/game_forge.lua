@@ -20,6 +20,7 @@ ForgeController.result = cloneValue(Helpers.baseResult)
 ForgeController.baseResult = Helpers.baseResult
 
 function ForgeController:onGameStart()
+    self.rawOpenForgeData, self.rawData = nil, nil
     if g_game.getFeature(GameForgeConvergence) then -- Summer Update 2017
         self:updateResourceBalances()
         
@@ -108,6 +109,8 @@ function ForgeController:show(skipRequest)
         g_game.openPortableForgeRequest()
     end
 
+    if self.rawData then forgeData(self.rawData) end
+    if self.rawOpenForgeData then onOpenForge(self.rawOpenForgeData) end
     self.ui:centerIn('parent')
     self.ui:show()
     self.ui:raise()
@@ -447,7 +450,7 @@ function forgeResultData(rawData)
     
     -- Ensure UI is loaded before showing results
     if not ForgeController.ui or ForgeController.ui:isDestroyed() then
-        ForgeController:show(true)
+        return -- background result, no active forge dialog
     end
     
     if not ForgeController.ui then
@@ -914,10 +917,9 @@ function onOpenForge(data)
     ForgeController.transfer.convergenceItems = convergenceTransferItems
     -- TRANSFER ITEMS
 
-    local shouldShow = not ForgeController.ui or ForgeController.ui:isDestroyed() or not ForgeController.ui:isVisible()
-    if shouldShow then
-        ForgeController:show(true)
-        ForgeController:toggleFusionMenu()
+    -- Background dust conversions only refresh data. The user opens the UI.
+    if ForgeController.ui and not ForgeController.ui:isDestroyed() and ForgeController.ui:isVisible() then
+        ForgeController:updateResourceBalances()
     end
 end
 

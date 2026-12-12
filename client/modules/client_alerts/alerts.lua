@@ -16,7 +16,7 @@ local DEFAULTS = {
   remote = false, url = '', away = true,
   r_pm = true, r_death = true, r_player = true, r_gm = true, r_lowhp = true, r_lowmana = true,
   r_lowcap = false, r_stuck = true, r_disconnect = true, r_reconnect = true, r_levelup = false, r_drop = false,
-  lowmana = 20, lowcap = 50,
+  lowhp = 30, lowmana = 20, lowcap = 50,
   shots = true, s_levelup = true, s_death = true, s_boss = true, s_drop = true, s_skill = false, s_pk = true,
   dropValue = 50000,
 }
@@ -27,10 +27,10 @@ local SHOT_DIR = 'auto_screenshots'
 local SERVER_TYPES = { levelup = { 7 }, skill = { 12 }, death = { 5, 6 }, boss = { 4 }, drop = { 17 }, pk = { 9 } }
 
 local settings = {}
-local optionPanel
+local optionPanel, combined, trayPanel
 local scanEvent
 local lastRemote, sentTimes = {}, {}
-local lowManaActive, lowCapActive = false, false
+local lowHpActive, lowManaActive, lowCapActive = false, false
 local serverShots = {}
 local attackedId
 
@@ -107,11 +107,33 @@ local function post(title, text, callback)
   return ok
 end
 
--- Called by client_tray.notify for its alerts and by this module.
+-- A single opt-in decision precedes either delivery channel.
+function eventEnabled(kind)
+  if type(kind) ~= 'string' or settings['r_' .. kind] ~= true then return false end
+  if kind == 'lowhp' or kind == 'lowmana' or kind == 'lowcap' then
+    return (settings[kind] or 0) > 0
+  end
+  return true
+end
+
+local function migrateEvents()
+  if g_settings.getBoolean(KEY .. 'sharedEventsV1') then return end
+  for key in pairs(DEFAULTS) do
+    local kind = key:match('^r_(.+)$')
+    if kind then
+      local old = 'nexusTray.n_' .. kind
+      if g_settings.exists(old) and not g_settings.getBoolean(old) then save(key,false) end
+    end
+  end
+  if not g_settings.exists(KEY .. 'lowhp') and g_settings.exists('nexusTray.lowhp') then
+    save('lowhp',math.max(0, math.min(90,tonumber(g_settings.getNumber('nexusTray.lowhp')) or 30)))
+  end
+  save('sharedEventsV1',true)
+end
+
 function remote(kind, title, text)
   if not settings.remote or settings.url == '' then return false end
-  if kind and settings['r_' .. kind] == false then return false end
-  if kind and settings['r_' .. kind] == nil then return false end
+  if not eventEnabled(kind) then return false end
   if settings.away and not away() then return false end
   local now = g_clock.millis()
   local key = tostring(kind) .. ':' .. tostring(text)
@@ -251,33 +273,40 @@ local function onValuableLoot(mode, text)
   screenshot('drop', 'Drop')
 end
 
+local function resetThresholds()
+  lowHpActive, lowManaActive, lowCapActive = false, false, false
+end
+
 local function scan()
-  if not g_game.isOnline() or not away() then
-    lowManaActive, lowCapActive = false, false
-    return
-  end
+  if not g_game.isOnline() then resetThresholds() return end
   local player = g_game.getLocalPlayer()
   if not player then return end
-  local maxMana = player:getMaxMana()
-  if maxMana > 0 then
-    local percent = player:getMana() * 100 / maxMana
-    if percent <= settings.lowmana then
-      if not lowManaActive then
-        lowManaActive = true
-        alert('lowmana', string.format('Niska mana: %d%%', math.floor(percent)))
-      end
-    elseif percent > settings.lowmana + 10 then
-      lowManaActive = false
-    end
+  local hp, maxHp = player:getHealth(), player:getMaxHealth()
+  if not eventEnabled('lowhp') or maxHp <= 0 or hp <= 0 then
+    lowHpActive = false
+  else
+    local percent = hp * 100 / maxHp
+    if percent <= settings.lowhp and not lowHpActive then
+      lowHpActive = true
+      alert('lowhp', string.format('Niskie HP: %d%%', math.floor(percent)))
+    elseif percent >= math.min(100,settings.lowhp + 10) then lowHpActive = false end
   end
-  local cap = tonumber(player:getFreeCapacity()) or 0
-  if settings.lowcap > 0 and cap <= settings.lowcap then
-    if not lowCapActive then
-      lowCapActive = true
-      alert('lowcap', string.format('Mało wolnego capa: %d oz', math.floor(cap)))
-    end
-  elseif cap > settings.lowcap + 20 then
+  local maxMana = player:getMaxMana()
+  if not eventEnabled('lowmana') or maxMana <= 0 then
+    lowManaActive = false
+  else
+    local percent = player:getMana() * 100 / maxMana
+    if percent <= settings.lowmana and not lowManaActive and away() then
+      lowManaActive = true
+      alert('lowmana', string.format('Niska mana: %d%%', math.floor(percent)))
+    elseif percent >= math.min(100,settings.lowmana + 10) then lowManaActive = false end
+  end
+  local cap = tonumber(player:getFreeCapacity())
+  if not eventEnabled('lowcap') or not cap or cap > settings.lowcap + 20 then
     lowCapActive = false
+  elseif cap <= settings.lowcap and not lowCapActive and away() then
+    lowCapActive = true
+    alert('lowcap', string.format('Mało wolnego capa: %d oz', math.floor(cap)))
   end
 end
 
@@ -293,7 +322,8 @@ local function refreshPanel()
     end
   end
   local labels = {
-    lowmanaLabel = tr('Low mana below') .. ': ' .. settings.lowmana .. '%',
+    lowhpLabel = tr('Low health below') .. ': ' .. (settings.lowhp > 0 and settings.lowhp .. '%' or tr('off')),
+    lowmanaLabel = tr('Low mana below') .. ': ' .. (settings.lowmana > 0 and settings.lowmana .. '%' or tr('off')),
     lowcapLabel = tr('Low capacity below') .. ': ' .. (settings.lowcap > 0 and (settings.lowcap .. ' oz') or tr('off')),
     dropValueLabel = tr('Valuable drop from') .. ': ' .. settings.dropValue .. ' gp',
   }
@@ -329,24 +359,39 @@ local LOOT_MODES = { MessageModes.Loot, MessageModes.Look, MessageModes.Game, Me
 
 function init()
   load()
-  connect(g_game, { onDeath = onDeath, onAttackingCreatureChange = onAttackingCreatureChange })
+  migrateEvents()
+  connect(g_game, { onGameEnd = resetThresholds, onDeath = onDeath, onAttackingCreatureChange = onAttackingCreatureChange })
   connect(LocalPlayer, { onLevelChange = onLevelChange, onSkillChange = onSkillChange,
     onMagicLevelChange = onMagicLevelChange, onTakeScreenshot = onTakeScreenshot })
   connect(Creature, { onDeath = onCreatureDeath })
   for _, mode in ipairs(LOOT_MODES) do registerMessageMode(mode, onLootMessage) end
   registerMessageMode(MessageModes.ValuableLoot, onValuableLoot)
-  scanEvent = cycleEvent(scan, 2000)
+  scanEvent = cycleEvent(scan, 1000)
   if modules.client_options and modules.client_options.addButton then
-    optionPanel = g_ui.loadUI('alerts_options', modules.client_options:getPanel())
-    if optionPanel then
-      refreshPanel()
-      modules.client_options.addButton('Misc.', 'Alerts', optionPanel)
+    combined = g_ui.loadUI('combined', modules.client_options:getPanel())
+    optionPanel = g_ui.loadUI('alerts_options', combined.pages)
+    trayPanel = modules.client_tray.getTrayOptions()
+    if trayPanel then
+      trayPanel:setParent(combined.pages)
+      trayPanel:fill('parent')
     end
+    local function page(tray)
+      optionPanel:setVisible(not tray)
+      if trayPanel then trayPanel:setVisible(tray) end
+      combined.alertPage:setEnabled(tray)
+      combined.trayPage:setEnabled(not tray and trayPanel ~= nil)
+      refreshPanel()
+      modules.client_tray.refreshOptions()
+    end
+    combined.alertPage.onClick = function() page(false) end
+    combined.trayPage.onClick = function() page(true) end
+    page(false)
+    modules.client_options.addButton('Misc.', 'Alerts & Tray', combined)
   end
 end
 
 function terminate()
-  disconnect(g_game, { onDeath = onDeath, onAttackingCreatureChange = onAttackingCreatureChange })
+  disconnect(g_game, { onGameEnd = resetThresholds, onDeath = onDeath, onAttackingCreatureChange = onAttackingCreatureChange })
   disconnect(LocalPlayer, { onLevelChange = onLevelChange, onSkillChange = onSkillChange,
     onMagicLevelChange = onMagicLevelChange, onTakeScreenshot = onTakeScreenshot })
   disconnect(Creature, { onDeath = onCreatureDeath })
@@ -354,7 +399,12 @@ function terminate()
   unregisterMessageMode(MessageModes.ValuableLoot, onValuableLoot)
   if scanEvent then removeEvent(scanEvent) scanEvent = nil end
   if optionPanel then
-    if modules.client_options and modules.client_options.removeButton then modules.client_options.removeButton('Misc.', 'Alerts') end
-    optionPanel:destroy() optionPanel = nil
+    if modules.client_options and modules.client_options.removeButton then modules.client_options.removeButton('Misc.', 'Alerts & Tray') end
+    if trayPanel and not trayPanel:isDestroyed() then
+      trayPanel:hide()
+      trayPanel:setParent(modules.client_options:getPanel())
+    end
+    combined:destroy()
+    combined, optionPanel, trayPanel = nil, nil, nil
   end
 end

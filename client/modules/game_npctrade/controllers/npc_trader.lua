@@ -160,6 +160,18 @@ function controllerNpcTrader:onTradeScroll(widget, offset)
     end
 end
 
+-- Resolve the current rendered row at click time. Filtering and batches can
+-- reuse a widget whose old callback captured a different offer.
+local function rowOffer(self, list, row)
+    if not row or row:isDestroyed() or row:getParent() ~= list then return end
+    local index = list:getChildIndex(row)
+    local item = self.tradeItems[index]
+    local icon = row:getChildByIndex(1)
+    if item and item.ptr and icon and icon.getItemId and icon:getItemId() == item.ptr:getId() then
+        return item
+    end
+end
+
 function controllerNpcTrader:onTradeListRendered()
     local list = self:findWidget("#tradeListScroll")
     if list then
@@ -169,12 +181,29 @@ function controllerNpcTrader:onTradeListRendered()
             end
             list.onScrollEventConnected = true
         end
+        list.onChildFocusChange = function(parent, row, _, reason)
+            if reason == MouseFocusReason or reason == KeyboardFocusReason then
+                local item = rowOffer(self, parent, row)
+                if item and item ~= self.selectedItem then self:selectTradeItem(item) end
+            end
+        end
         local equipped = self.tradeMode == controllerNpcTrader.SELL and self.ignoreEquipped and self:getEquippedCounts() or nil
         local blocked = {}
         for _, id in ipairs(self:getSellExclusions() or {}) do blocked[id] = true end
         for i = 1, list:getChildCount() do
             local child = list:getChildByIndex(i)
-            local item = child.tradeItem
+            local item = self.tradeItems[i]
+            -- The icon, labels and padding are one clickable offer.
+            for _, part in ipairs(child:getChildren()) do part:setPhantom(true) end
+            child.onMouseRelease = function(widget, mousePos, mouseButton)
+                local current = rowOffer(self, list, widget)
+                if not current then
+                    self.selectedItem = nil
+                    self:updateAmount(0)
+                    return true
+                end
+                return self:onTradeItemMouseRelease(current, widget, mousePos, mouseButton)
+            end
             if item then
                 local canTrade = self:canTradeItem(item, equipped)
                 local color = canTrade and '#c0c0c0' or '#707070'
@@ -191,10 +220,6 @@ function controllerNpcTrader:onTradeListRendered()
                         infoLabel:setColor(color)
                     end
                 end
-
-                child.onMouseRelease = function(widget, mousePos, mouseButton)
-                    self:onTradeItemMouseRelease(item, widget, mousePos, mouseButton)
-                end
             end
         end
         if self.shouldFocusFirst then
@@ -206,7 +231,7 @@ function controllerNpcTrader:onTradeListRendered()
         elseif self.selectedItem then
             for i = 1, list:getChildCount() do
                 local child = list:getChildByIndex(i)
-                if child.tradeItem == self.selectedItem then
+                if self.tradeItems[i] == self.selectedItem then
                     child:focus()
                     break
                 end
@@ -241,6 +266,7 @@ function controllerNpcTrader:onTradeItemMouseRelease(item, widget, mousePos, mou
 end
 
 function controllerNpcTrader:selectTradeItem(item, widget)
+    self.shouldFocusFirst = false
     self.selectedItem = item
     if widget then
         widget:focus()
@@ -442,6 +468,15 @@ function controllerNpcTrader:sendTrade(item, amount, mode)
     if not item or not isTrading() then
         return
     end
+    local list = self:findWidget("#tradeListScroll")
+    local preview = self:findWidget(".tradePreviewBox")
+    local row = list and list:getFocusedChild()
+    if not row or rowOffer(self, list, row) ~= item or self.selectedItem ~= item
+        or mode ~= self.tradeMode or not amount or amount < 1 or amount ~= self.amount
+        or not preview or preview:getItemId() ~= item.ptr:getId() or self.totalPrice ~= item.price * amount then
+        displayInfoBox(tr("Trade"), tr("Selection changed. Select the item again and check the price."))
+        return
+    end
     if mode == controllerNpcTrader.BUY then
         g_game.buyItem(item.ptr, amount, self.ignoreCapacity, self.buyWithBackpack)
     else
@@ -501,8 +536,9 @@ function controllerNpcTrader:filterTradeList(searchText)
         return
     end
 
+    local lowerSearch = searchText:lower():match('^%s*(.-)%s*$')
+    local changedSearch = self.searchText ~= searchText
     self.searchText = searchText
-    local lowerSearch = searchText:lower()
     local filteredItems = {}
 
     for _, item in ipairs(self.allTradeItems) do
@@ -539,6 +575,23 @@ function controllerNpcTrader:filterTradeList(searchText)
         self:sortTradeItems(filteredItems)
     end
 
+    -- Exact matches precede substring matches, keeping the chosen sort within each group.
+    local exact
+    if lowerSearch ~= "" then
+        local ranked = {}
+        for _, item in ipairs(filteredItems) do
+            if item.name:lower() == lowerSearch then ranked[#ranked+1] = item end
+        end
+        exact = ranked[1]
+        if exact then
+            for _, item in ipairs(filteredItems) do
+                if item.name:lower() ~= lowerSearch then ranked[#ranked+1] = item end
+            end
+            filteredItems = ranked
+        end
+    end
+    if changedSearch and exact then self.shouldFocusFirst = true end
+
     -- Same items in the same order: keep the existing rows and only recolour
     -- them, instead of destroying and rebuilding every row widget.
     local previous = self.currentList
@@ -561,14 +614,14 @@ function controllerNpcTrader:filterTradeList(searchText)
     if #self.currentList > 0 then
         local found = false
         if self.selectedItem then
-            for _, item in ipairs(self.currentList) do
+            for _, item in ipairs(self.tradeItems) do
                 if item == self.selectedItem then
                     found = true;
                     break
                 end
             end
         end
-        if not found then
+        if not found or self.shouldFocusFirst then
             self:selectTradeItem(self.tradeItems[1])
         end
     else

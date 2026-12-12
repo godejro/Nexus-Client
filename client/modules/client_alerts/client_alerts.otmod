@@ -5,7 +5,7 @@ Module
   autoload: true
   autoload-priority: 1001
   sandboxed: true
-  dependencies: [ client_options ]
+  dependencies: [ client_options, client_tray ]
   scripts: [ alerts ]
   @onLoad: init()
   @onUnload: terminate()

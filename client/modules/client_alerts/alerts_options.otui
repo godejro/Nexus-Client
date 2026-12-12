@@ -71,8 +71,16 @@ UIWidget
       OptionCheckBox
         id: away
         !text: tr('Only when the client is minimized or in the background')
-        !tooltip: tr('No alerts while you are looking at the client.')
+        !tooltip: tr('Only send phone and Discord alerts in the background.')
         @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
+    Label
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 10
+      text-offset: 4 0
+      color: #e0c060
+      !text: tr('Shared alerts for Windows, phone and Discord')
     SmallReversedQtPanel
       anchors.left: parent.left
       anchors.right: parent.right
@@ -129,7 +137,7 @@ UIWidget
         anchors.verticalCenter: parent.verticalCenter
         width: 190
         !text: tr('Low health')
-        !tooltip: tr('Health below the value set in Tray.')
+        !tooltip: tr('Health below the shared threshold. Set 0 to disable.')
         @onCheckChange: modules.client_alerts.setFlag(self:getId(), self:isChecked())
       OptionCheckBox
         id: r_lowmana
@@ -212,7 +220,30 @@ UIWidget
       margin-top: 10
       text-offset: 4 0
       color: #e0c060
-      !text: tr('Low mana and capacity (while minimized)')
+      !text: tr('Thresholds (0 = off, mana and capacity in background)')
+    SmallReversedQtPanel
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.top: prev.bottom
+      margin-top: 4
+      height: 22
+      Label
+        id: lowhpLabel
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text-offset: 18 0
+        width: 230
+        color: #c0c0c0ff
+      HorizontalQtScrollBar
+        id: lowhp
+        step: 1
+        minimum: 0
+        maximum: 90
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        margin-right: 3
+        width: 174
+        @onValueChange: modules.client_alerts.setNumber(self:getId(), self:getValue())
     SmallReversedQtPanel
       anchors.left: parent.left
       anchors.right: parent.right
@@ -229,7 +260,7 @@ UIWidget
       HorizontalQtScrollBar
         id: lowmana
         step: 1
-        minimum: 5
+        minimum: 0
         maximum: 90
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

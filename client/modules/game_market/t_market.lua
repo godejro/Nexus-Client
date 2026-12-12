@@ -1645,6 +1645,14 @@ function updateCreateCount(widget, value)
     end
 end
 
+local function selectedOfferAmount()
+    local amount = mainMarket.amountCreateScrollBar:getValue()
+    if mainMarket.amountCreateScrollBar:getIncrementValue() > 1 then
+        amount = math.cround(amount, mainMarket.amountCreateScrollBar:getIncrementValue())
+    end
+    return amount
+end
+
 function onPiecePriceEdit(widget)
     if table.empty(lastSelectedItem) then
         return
@@ -1679,10 +1687,7 @@ function onPiecePriceEdit(widget)
         widget:setText(currentText)
     end
 
-    local amount = mainMarket.amountCreateScrollBar:getValue()
-    if mainMarket.amountCreateScrollBar:getIncrementValue() > 1 then
-        amount = math.cround(amount, mainMarket.amountCreateScrollBar:getIncrementValue())
-    end
+    local amount = selectedOfferAmount()
 
     local fee = math.ceil((numericValue / 50) * amount)
     if fee < 20 then
@@ -1826,9 +1831,13 @@ function createMarketOffer()
         return
     end
 
-    local n = mainMarket.createOfferAmount:getText()
-    local amount = tonumber(n:gsub("%D", ""))
-    local piecePrice = tonumber(mainMarket.grossAmount.value)
+    -- Use the same numeric quantity as the preview, including coin lots.
+    local amount = selectedOfferAmount()
+    local piecePrice = tonumber(mainMarket.piecePriceCreate:getText())
+    if piecePrice ~= tonumber(mainMarket.grossAmount.value) then
+        displayInfoBox("Error", "Price changed. Please check the offer preview.")
+        return
+    end
 
     if not amount or not piecePrice then
         displayInfoBox("Error", "Invalid amount or price.")

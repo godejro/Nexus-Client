@@ -1,0 +1,26 @@
+UIWidget
+  anchors.fill: parent
+  visible: false
+  QtButton
+    id: alertPage
+    anchors.top: parent.top
+    anchors.left: parent.left
+    anchors.right: parent.horizontalCenter
+    margin-right: 2
+    height: 22
+    text: Shared alerts / Phone / Screenshots
+  QtButton
+    id: trayPage
+    anchors.top: parent.top
+    anchors.left: parent.horizontalCenter
+    anchors.right: parent.right
+    margin-left: 2
+    height: 22
+    text: Tray / Windows
+  Panel
+    id: pages
+    anchors.top: alertPage.bottom
+    anchors.bottom: parent.bottom
+    anchors.left: parent.left
+    anchors.right: parent.right
+    margin-top: 6

@@ -41,7 +41,23 @@ function UIGameMap:onGeometryChange()
     end,1)
 end
 
+local function routeModifier()
+    local mods = g_keyboard.getModifiers()
+    return mods == KeyboardCtrlModifier or g_keyboard.isPrimaryModifierOnly(mods)
+end
+
+local routeEditor
+function setRouteEditor(callback)
+    routeEditor = callback
+end
+
 function UIGameMap:onDragEnter(mousePos)
+    if self.routeDrag then
+        self.currentDragThing = nil
+        self.allowNextRelease = false
+        g_mouse.pushCursor('target')
+        return true
+    end
     local tile = self:getTile(mousePos)
     if not tile then
         return false
@@ -64,6 +80,7 @@ function UIGameMap:onDragEnter(mousePos)
 end
 
 function UIGameMap:onDragLeave(droppedWidget, mousePos)
+    self.routeDrag = nil
     self.currentDragThing = nil
     self.hoveredWho = nil
     g_mouse.popCursor('target')
@@ -72,6 +89,11 @@ function UIGameMap:onDragLeave(droppedWidget, mousePos)
 end
 
 function UIGameMap:onDrop(widget, mousePos)
+    if widget == self and self.routeDrag then
+        local tile = self:getTile(mousePos)
+        if tile and routeEditor then routeEditor('drop',tile:getPosition(),mousePos,self.routeDrag) end
+        return true
+    end
     if not self:canAcceptDrop(widget, mousePos) then
         return false
     end
@@ -129,6 +151,13 @@ function UIGameMap:lookAtMousePosition(mousePosition)
 end
 
 function UIGameMap:onMousePress(mousePosition, mouseButton)
+    self.routeDrag = nil
+    self.routeMenuPress = mouseButton == MouseRightButton and routeModifier()
+    if routeEditor and mouseButton == MouseLeftButton and routeModifier() then
+        local tile = self:getTile(mousePosition)
+        if tile then self.routeDrag = routeEditor('drag',tile:getPosition(),mousePosition) end
+        if self.routeDrag then self.allowNextRelease = false return true end
+    end
     if not self:isDragging() then
         self.allowNextRelease = true
     end
@@ -206,6 +235,16 @@ function UIGameMap:performMouseAction(mousePosition, mouseButton)
 end
 
 function UIGameMap:onMouseRelease(mousePosition, mouseButton)
+    local menuPress = self.routeMenuPress
+    self.routeMenuPress = nil
+    if self.allowNextRelease and not self.lookChordActive and routeEditor and mouseButton == MouseRightButton
+        and (routeModifier() or (menuPress and g_keyboard.getModifiers() == KeyboardNoModifier)) then
+        local tile = self:getTile(mousePosition)
+        if routeEditor('menu',tile and tile:getPosition() or self:getPosition(mousePosition),mousePosition) then
+            self.allowNextRelease = false
+            return true
+        end
+    end
     if not self.allowNextRelease then
         if self.lookChordActive and not g_mouse.isPressed(MouseLeftButton) and
             not g_mouse.isPressed(MouseRightButton) then

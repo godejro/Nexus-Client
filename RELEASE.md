@@ -1,3 +1,8 @@
+- Sklep NPC wyróżnia dokładne dopasowanie i sprawdza zaznaczenie, cenę oraz podgląd przed transakcją. Market używa ilości z suwaka.
+- Alerts & Tray ma wspólną listę zdarzeń dla Windowsa i telefonu. Ustawienie progu HP lub many na 0 wyłącza alarm.
+- Quick Loot zapisuje listy osobno dla każdego świata i postaci. Undo przywraca poprzednią zapisaną listę.
+- Poprawki obsługi edytora trasy na mapie, Forge, Wheel of Destiny i Gem Atelier.
+
 - **Server Forge bez zbędnych pytań:** gdy pliki klienta różnią się od assets.json, ale katalog klienta jest spójny (np. serwer podmienił grafiki), lokalna kopia jest używana automatycznie. Pytanie pojawia się tylko, gdy manifest wymienia pliki, których brak w folderze, czyli klient serwera nie dokończył aktualizacji.
 - **Gunzodus 15.40 - potwory:** naprawiony pakiet obrażeń (Impact Tracker). Przez niego klient gubił resztę wiadomości: brak cyferek obrażeń, zdrowia mobów, ciał i „bicie z 1 sqm”.
 - **Porządki w logu:** nowsze wersje klienta (15.40 itd.) od razu w wyborze wersji bez ostrzeżenia, brak „Keybind ... already in use” po relogu, QuickLoot znowu zapisuje ustawienia, brak spamu „extended opcode”.

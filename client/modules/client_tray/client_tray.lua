@@ -12,9 +12,7 @@
 local DEFAULTS = {
     minimize = true, lowPriority = true, trayIcon = false,
     notify = true, background = true, silent = false,
-    n_pm = true, n_player = true, n_gm = true, n_lowhp = true, n_death = true,
-    n_disconnect = true, n_reconnect = true, n_stuck = true,
-    lowhp = 30, stuckMin = 2, hotkey = 'Ctrl+Shift+H',
+    stuckMin = 2, hotkey = 'Ctrl+Shift+H',
 }
 local COOLDOWN_MS = 15000
 local KEY = 'nexusTray.'
@@ -26,7 +24,6 @@ local tooltipEvent, scanEvent
 local lastNotify = {}
 local seenPlayers = {}
 local unexpectedEnd = false
-local lowHpActive = false
 local savedSound
 local diedAt = -60000
 
@@ -63,13 +60,11 @@ local function characterTitle()
     return player:getName() .. (world ~= '' and (' · ' .. world) or '')
 end
 
--- kind: 'pm', 'player', 'gm', 'lowhp', 'death', 'disconnect', 'reconnect', 'stuck'.
 function notify(kind, text, force)
-    -- Phone / Discord (client_alerts) has its own switches and cooldown.
     local alerts = modules.client_alerts
-    if alerts and alerts.remote then pcall(alerts.remote, kind, characterTitle(), text) end
+    if not alerts or not alerts.eventEnabled or not alerts.eventEnabled(kind) then return false end
+    if alerts.remote then pcall(alerts.remote, kind, characterTitle(), text) end
     if not supported() or not settings.notify then return false end
-    if kind and settings['n_' .. kind] == false then return false end
     if settings.background and not force and g_window.hasFocus() and not g_window.isInTray() then return false end
     local now = g_clock.millis()
     local key = (kind or '') .. ':' .. tostring(text)
@@ -137,19 +132,6 @@ local function scan()
     if not g_game.isOnline() then return end
     local player = g_game.getLocalPlayer()
     if not player then return end
-    -- Low health.
-    local maxHp = player:getMaxHealth()
-    if maxHp > 0 then
-        local percent = player:getHealth() * 100 / maxHp
-        if percent <= (tonumber(settings.lowhp) or 30) and player:getHealth() > 0 then
-            if not lowHpActive then
-                lowHpActive = true
-                notify('lowhp', string.format('Niskie HP: %d%%', math.floor(percent)))
-            end
-        elseif percent > (tonumber(settings.lowhp) or 30) + 10 then
-            lowHpActive = false
-        end
-    end
     -- Players and gamemasters on screen.
     local pos = player:getPosition()
     if not pos then return end
@@ -202,7 +184,7 @@ local function onDeath()
 end
 
 local function onGameStart()
-    seenPlayers, lowHpActive = {}, false
+    seenPlayers = {}
     if unexpectedEnd then
         unexpectedEnd = false
         notify('reconnect', 'Połączono ponownie.')
@@ -300,8 +282,6 @@ local function refreshPanel()
             else widget:setText(settings[key]) end
         end
     end
-    local hp = optionPanel:recursiveGetChildById('lowhpLabel')
-    if hp then hp:setText(tr('Low health below') .. ': ' .. settings.lowhp .. '%') end
     local stuck = optionPanel:recursiveGetChildById('stuckMinLabel')
     if stuck then stuck:setText(tr('Standing still for') .. ': ' .. settings.stuckMin .. ' min') end
     local status = optionPanel:recursiveGetChildById('status')
@@ -329,6 +309,14 @@ function setHotkey(text)
     bindHotkey()
 end
 
+function getTrayOptions()
+    return optionPanel
+end
+
+function refreshOptions()
+    refreshPanel()
+end
+
 function init()
     load()
     connect(g_window, { onTrayEvent = onTrayEvent })
@@ -343,7 +331,7 @@ function init()
         optionPanel = g_ui.loadUI('tray_options', modules.client_options:getPanel())
         if optionPanel then
             refreshPanel()
-            modules.client_options.addButton('Misc.', 'Tray', optionPanel)
+            optionPanel:hide()
         end
     end
 end
