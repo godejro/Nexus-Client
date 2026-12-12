@@ -1,3 +1,4 @@
+- **Gunzodus 15.40 - potwory:** naprawiony pakiet obrażeń (Impact Tracker). Przez niego klient gubił resztę wiadomości: brak cyferek obrażeń, zdrowia mobów, ciał i „bicie z 1 sqm”.
 - **Porządki w logu:** nowsze wersje klienta (15.40 itd.) od razu w wyborze wersji bez ostrzeżenia, brak „Keybind ... already in use” po relogu, QuickLoot znowu zapisuje ustawienia, brak spamu „extended opcode”.
 - **Gunzodus 15.40:** poprawione pakiety Resting Area i Task Board (stąd co ~10 s komunikat „Unknown opcode 0x00”), sklep nie wyrzuca już błędu przy braku banerów.
 - **Każda wersja Tibii działa od razu:** usunięty limit wersji („Protocol version 1540 not supported”). Klient przyjmuje każdą wersję od 7.40 wzwyż, także przyszłe (15.40, 16.x, nawet 18.40) - bez czekania na aktualizację.

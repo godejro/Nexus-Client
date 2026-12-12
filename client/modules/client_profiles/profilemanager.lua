@@ -513,7 +513,9 @@ function applyProfile(id)
     end
 
     -- Studio marks native Windows imports with the negotiated client OS.
-    if clientVersion == 1532 and protocolVersion == 1532 and tonumber(activeProfile.clientOs) == 2 then
+    -- 15.40+ (e.g. Gunzodus) always sends dealt damage in this split form.
+    if (clientVersion == 1532 and protocolVersion == 1532 and tonumber(activeProfile.clientOs) == 2)
+        or protocolVersion >= 1540 then
         g_game.enableFeature(GameSplitImpactDamage)
     end
     local featureOverrides = activeProfile.features or {}
