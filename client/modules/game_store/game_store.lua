@@ -1166,7 +1166,10 @@ function changeImagenHome(direction)
             currentIndex = #bannersHome
         end
     end
-    local currentBanner = bannersHome[currentIndex]
+    local currentBanner = bannersHome and bannersHome[currentIndex]
+    if not currentBanner then
+        return -- no home banners (e.g. the store packet was not understood)
+    end
     local imagePath = currentBanner.image
     setImagenHttp(controllerShop.ui.HomePanel.HomeImagen, imagePath, false)
 end

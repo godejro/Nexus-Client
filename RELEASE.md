@@ -1,3 +1,4 @@
+- **Gunzodus 15.40:** poprawione pakiety Resting Area i Task Board (stąd co ~10 s komunikat „Unknown opcode 0x00”), sklep nie wyrzuca już błędu przy braku banerów.
 - **Każda wersja Tibii działa od razu:** usunięty limit wersji („Protocol version 1540 not supported”). Klient przyjmuje każdą wersję od 7.40 wzwyż, także przyszłe (15.40, 16.x, nawet 18.40) - bez czekania na aktualizację.
 - **Bez duplikatów serwerów:** dodanie w Server Forge serwera, który już jest (ten sam adres logowania albo ten sam folder klienta i wersja), aktualizuje istniejący profil zamiast tworzyć kopię.
 - **Minimapa Vantorii:** pliki mapy w assetach Vantorii to mapa prawdziwej Tibii (Ab'Dendriel itd., współrzędne ok. 32000), a świat Vantorii leży na ok. 1000–2000, więc tej mapy nie da się pokazać. Klient to teraz rozpoznaje: zamiast „już zainstalowana” albo pobierania 165 MB mówi wprost, że serwer nie udostępnia mapy swojego świata, a minimapa uzupełnia się podczas zwiedzania.
