@@ -340,10 +340,17 @@ function EnterGame.init()
         end
     end
 
+    -- Any newer installed client (15.40, 16.x ...) is supported automatically.
+    local extra = {}
     for protoStr, status in pairs(installedClients) do
-        if status then
-            print(string.format('Warning: %s recognized as an installed client, but not supported.', protoStr))
+        local proto = tonumber(protoStr)
+        if status and proto and g_game.addSupportedClient and g_game.addSupportedClient(proto) then
+            extra[#extra + 1] = proto
         end
+    end
+    table.sort(extra)
+    for _, proto in ipairs(extra) do
+        clientBox:addOption(proto)
     end
 
     clientBox:setCurrentOption(clientVersion)

@@ -280,6 +280,7 @@ function controllerCyclopedia:onGameStart()
         end
         
         Cyclopedia.BossSlots.UnlockBosses = {}
+        pcall(Keybind.delete, "Windows", "Show/hide Bosstiary Tracker") -- relog: no "already in use"
         Keybind.new("Windows", "Show/hide Bosstiary Tracker", "", "")
 
         Keybind.bind("Windows", "Show/hide Bosstiary Tracker", {{
@@ -287,6 +288,7 @@ function controllerCyclopedia:onGameStart()
             callback = Cyclopedia.toggleBosstiaryTracker
         }})
 
+        pcall(Keybind.delete, "Windows", "Show/hide Bestiary Tracker") -- relog: no "already in use"
         Keybind.new("Windows", "Show/hide Bestiary Tracker", "", "")
         Keybind.bind("Windows", "Show/hide Bestiary Tracker", {{
             type = KEY_DOWN,

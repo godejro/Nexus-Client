@@ -197,6 +197,19 @@ function QuickLoot.Define()
     function QuickLoot.save()
         local file = string.format("/settings/%s_containers.json",
             g_game.getLocalPlayer():getName():lower():gsub("%s+", "_"))
+        -- Item lists with holes (or string keys from an older file) are
+        -- not valid JSON arrays: store them as plain, gap-free lists.
+        local function compact(list)
+            local ids = {}
+            for _, id in pairs(type(list) == 'table' and list or {}) do
+                id = tonumber(id)
+                if id and not table.contains(ids, id) then ids[#ids + 1] = id end
+            end
+            table.sort(ids)
+            return ids
+        end
+        local loots = QuickLoot.data.loots or {}
+        QuickLoot.data.loots = { compact(loots[1] or loots['1']), compact(loots[2] or loots['2']) }
         local status, result = pcall(function()
             return json.encode(QuickLoot.data, 2)
         end)
