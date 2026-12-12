@@ -199,14 +199,14 @@ local function analyze()
 end
 
 local addServer
-local function askLocalCopy()
+local function askLocalCopy(missing)
     local box
     local function close() if box then box:destroy() box = nil end end
     box = displayGeneralBox(tr('Server Forge'),
-        'Pliki klienta roznia sie od manifestu serwera (assets.json).\n' ..
-        'Zwykle oznacza to, ze serwer zaktualizowal grafiki bez aktualizacji manifestu.\n\n' ..
-        'Uzyc lokalnej kopii klienta? Kazdy plik zostanie sprawdzony SHA256\n' ..
-        'i skopiowany; profil zapisze, ze to kopia lokalna.',
+        'Manifest serwera (assets.json) wymienia ' .. tostring(missing) .. ' plikow, ktorych nie ma w folderze klienta.\n' ..
+        'Najczesciej klient serwera nie dokonczyl aktualizacji: uruchom jego launcher,\n' ..
+        'poczekaj na koniec pobierania i dodaj serwer ponownie.\n\n' ..
+        'Uzyc mimo to obecnej kopii? Moze brakowac nowych przedmiotow (ERROR 134).',
         { { text = tr('Tak, uzyj lokalnej kopii'), callback = function() close() addServer(true) end },
           { text = tr('Nie'), callback = close },
           anchor = AnchorHorizontalCenter }, function() close() addServer(true) end, close)
@@ -243,9 +243,13 @@ addServer = function(acceptLocal)
             if manager and manager.reload then pcall(manager.reload) end
             if modules.client_launcher and modules.client_launcher.refreshServers then pcall(modules.client_launcher.refreshServers, result.installation.profile) end
             setStatus('Serwer dodany: ' .. tostring(result.installation.profile) .. '. Wybierz go na liscie serwerow i zaloguj sie.', 1, 1)
+        elseif result.status == 'blocked' and not accept and Forge.autoLocalCopy(result) then
+            -- Graphics changed by the server, catalog consistent: no question.
+            setStatus('Pliki roznia sie od manifestu serwera, katalog klienta jest spojny - uzywam lokalnej kopii...', 0, 1)
+            scheduleEvent(function() addServer(true) end, 50)
         elseif result.status == 'blocked' and not accept and Forge.localOnlyBlock(result) then
-            setStatus('Pliki klienta roznia sie od manifestu serwera.', 1, 1)
-            askLocalCopy()
+            setStatus('Klient serwera nie jest w pelni zaktualizowany.', 1, 1)
+            askLocalCopy(Forge.manifestMissing(result))
         elseif result.status == 'blocked' then
             setStatus('Import zablokowany - zobacz Raport.', 1, 1)
             setTab('report')

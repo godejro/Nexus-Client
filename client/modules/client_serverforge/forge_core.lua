@@ -959,6 +959,7 @@ function F.inspectAssets(folder, version)
     local fmt = isFile(P.join(root, 'catalog-content.json')) and 'protobuf-catalog' or 'legacy-dat-spr'
     if (version >= 1281) ~= (fmt == 'protobuf-catalog') then errors[#errors + 1] = 'Format danych nie odpowiada rodzinie wybranej wersji klienta.' end
     local verified = 0
+    local manifestMissing = 0
     local ok, err = pcall(function()
         if fmt == 'protobuf-catalog' then
             local types = {}
@@ -998,6 +999,11 @@ function F.inspectAssets(folder, version)
                     local relative = raw:sub(8)
                     if manifestNames[relative:lower()] then fail('Powtorzony wpis manifestu: ' .. relative) end
                     manifestNames[relative:lower()] = true
+                    -- In the manifest but neither in the local catalog nor on
+                    -- disk: the server is newer than this client folder.
+                    if not files[relative] and not relative:lower():match('^catalog%-') and not isFile(P.join(P.parent(manifest), raw)) then
+                        manifestMissing = manifestMissing + 1
+                    end
                     if files[relative] then
                         -- Same rule as OTC Studio: a file kept packed on disk
                         -- (unpack = false, or still .lzma) has the packed hash.
@@ -1066,7 +1072,7 @@ function F.inspectAssets(folder, version)
     end)
     if not ok then errors[#errors + 1] = type(err) == 'table' and err.message or tostring(err) end
     progress('Kontrola danych zakonczona', 1, 1)
-    return { format = fmt, versionEvidence = evidence, files = files, sounds = sounds, errors = errors, warnings = warnings, manifestVerifiedFiles = verified }
+    return { format = fmt, versionEvidence = evidence, files = files, sounds = sounds, errors = errors, warnings = warnings, manifestVerifiedFiles = verified, manifestMissing = manifestMissing }
 end
 
 function F.protocolHints(assets)
@@ -1725,6 +1731,21 @@ function F.localOnlyBlock(detection)
         if e ~= MISSING_MANIFEST and e ~= STALE_SIDECAR and not hasPrefix(e, MISMATCH_PREFIXES) then return false end
     end
     return true
+end
+
+-- Safe to use the local copy without asking: the only problems are
+-- differences from assets.json (the local catalog itself passed every check:
+-- all files present, non-empty, hashes as the catalog says) and the manifest
+-- names no file this folder lacks (so the client is not mid-update).
+function F.autoLocalCopy(detection)
+    if not F.localOnlyBlock(detection) then return false end
+    local data = detection.audit and detection.audit.data
+    return type(data) == 'table' and (tonumber(data.manifestMissing) or 0) == 0
+end
+
+function F.manifestMissing(detection)
+    local data = detection and detection.audit and detection.audit.data
+    return type(data) == 'table' and tonumber(data.manifestMissing) or 0
 end
 
 -- Removes a server profile from the client. Nothing is deleted for good: the
