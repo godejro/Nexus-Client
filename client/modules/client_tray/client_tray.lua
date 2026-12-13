@@ -11,7 +11,7 @@
 
 local DEFAULTS = {
     minimize = true, lowPriority = true, trayIcon = false,
-    notify = true, background = true, silent = false,
+    notify = false, background = false, silent = false,
     stuckMin = 2, hotkey = 'Ctrl+Shift+H',
 }
 local COOLDOWN_MS = 15000

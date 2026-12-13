@@ -21,15 +21,15 @@ local ScreenshotType = {
     VALUABLE_LOOT = 17
 }
 local AutoScreenshotEvents = {
-    {id = ScreenshotType.LEVEL_UP, label = "Level Up", enableDefault = true},
-    {id = ScreenshotType.SKILL_UP, label = "Skill Up", enableDefault = true},
-    {id = ScreenshotType.ACHIEVEMENT, label = "Achievement", enableDefault = true},
+    {id = ScreenshotType.LEVEL_UP, label = "Level Up", enableDefault = false},
+    {id = ScreenshotType.SKILL_UP, label = "Skill Up", enableDefault = false},
+    {id = ScreenshotType.ACHIEVEMENT, label = "Achievement", enableDefault = false},
     {id = ScreenshotType.BESTIARY_ENTRY_UNLOCKED, label = "Bestiary Entry Unlocked", enableDefault = false},
     {id = ScreenshotType.BESTIARY_ENTRY_COMPLETED, label = "Bestiary Entry Completed", enableDefault = false},
     {id = ScreenshotType.TREASURE_FOUND, label = "Treasure Found", enableDefault = false},
     {id = ScreenshotType.VALUABLE_LOOT, label = "Valuable Loot", enableDefault = false},
     {id = ScreenshotType.BOSS_DEFEATED, label = "Boss Defeated", enableDefault = false},
-    {id = ScreenshotType.DEATH_PVE, label = "Death PvE", enableDefault = true},
+    {id = ScreenshotType.DEATH_PVE, label = "Death PvE", enableDefault = false},
     {id = ScreenshotType.DEATH_PVP, label = "Death PvP", enableDefault = false},
     {id = ScreenshotType.PLAYER_KILL, label = "Player Kill", enableDefault = false},
     {id = ScreenshotType.PLAYER_KILL_ASSIST, label = "Player Kill Assist", enableDefault = false},
@@ -37,7 +37,7 @@ local AutoScreenshotEvents = {
     {id = ScreenshotType.HIGHEST_DAMAGE_DEALT, label = "Highest Damage Dealt", enableDefault = false},
     {id = ScreenshotType.HIGHEST_HEALING_DONE, label = "Highest Healing Done", enableDefault = false},
     {id = ScreenshotType.LOW_HEALTH, label = "Low Health", enableDefault = false},
-    {id = ScreenshotType.GIFT_OF_LIFE_TRIGGERED, label = "Gift of Life Triggered", enableDefault = true}
+    {id = ScreenshotType.GIFT_OF_LIFE_TRIGGERED, label = "Gift of Life Triggered", enableDefault = false}
 }
 -- LuaFormatter on
 
@@ -68,7 +68,8 @@ function screenshot_onGameStart()
     for _, screenshotEvent in ipairs(AutoScreenshotEvents) do
         local label = g_ui.createWidget("ScreenshotType", optionPanel.allCheckBox)
         local settingKey = screenshotEvent.label:gsub("%s+", "")
-        local settings = g_settings.getBoolean(settingKey) or screenshotEvent.enableDefault
+        local settings = screenshotEvent.enableDefault
+        if g_settings.exists(settingKey) then settings = g_settings.getBoolean(settingKey) end
         label.text:setText(screenshotEvent.label)
         label.enabled:setChecked(settings)
         label.enabled.eventId = screenshotEvent.id

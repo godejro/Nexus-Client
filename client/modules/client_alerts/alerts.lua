@@ -4,7 +4,7 @@
 -- on screen, low health, death, disconnect, reconnect, bot standing still)
 -- plus low mana, low capacity, level up and valuable drops are also sent to a
 -- Discord channel (webhook URL) or to the ntfy app on the phone
--- (https://ntfy.sh/<topic>). By default only while the client is minimized or
+-- (https://ntfy.sh/<topic>). Optional filtering limits these to when the client is minimized or
 -- in the background.
 --
 -- Screenshots: level up, death, boss kill, valuable drop, skill up and player
@@ -13,11 +13,11 @@
 -- the same moment is not saved twice.
 local KEY = 'clientAlerts.'
 local DEFAULTS = {
-  remote = false, url = '', away = true,
-  r_pm = true, r_death = true, r_player = true, r_gm = true, r_lowhp = true, r_lowmana = true,
-  r_lowcap = false, r_stuck = true, r_disconnect = true, r_reconnect = true, r_levelup = false, r_drop = false,
+  remote = false, url = '', away = false,
+  r_pm = false, r_death = false, r_player = false, r_gm = false, r_lowhp = false, r_lowmana = false,
+  r_lowcap = false, r_stuck = false, r_disconnect = false, r_reconnect = false, r_levelup = false, r_drop = false,
   lowhp = 30, lowmana = 20, lowcap = 50,
-  shots = true, s_levelup = true, s_death = true, s_boss = true, s_drop = true, s_skill = false, s_pk = true,
+  shots = false, s_levelup = false, s_death = false, s_boss = false, s_drop = false, s_skill = false, s_pk = false,
   dropValue = 50000,
 }
 local REMOTE_COOLDOWN = 30000
