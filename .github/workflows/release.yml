@@ -93,6 +93,7 @@ jobs:
           ./build/Test-Update.ps1
           $version = '${{ steps.version.outputs.version }}'
           ./build/Build-Update.ps1 -ClientRoot ./client -Output ./dist -Version $version
+          ./build/Test-UIResources.ps1 -Package ./dist/nexus-update.zip
           # Content hash of each part, so the updater installs only the part
           # that changed: a client release never resets the bot and the other way.
           $manifestPath = Resolve-Path dist/update.json

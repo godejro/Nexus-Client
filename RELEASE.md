@@ -1,3 +1,4 @@
+- **Interfejs po świeżej instalacji.** Przywracamy brakujące kursory i ustawienia grafiki. Po aktualizacji zamknij i uruchom klienta jeszcze raz, aby wczytać rozmiar licznika przedmiotów. Opcje interfejsu mają widoczny pasek przewijania.
 - **Powiadomienia na życzenie.** Na nowej instalacji alerty Windows i telefonu oraz automatyczne zrzuty ekranu są wyłączone. Klient zachowuje zapisane wybory gracza.
 - **Logowanie po imporcie w Server Forge.** Nowy serwer i jego wersja są od razu dostępne w formularzu logowania. Pierwszy import nie wymaga restartu i nie wybiera domyślnej wersji 8.60.
 - **Server Forge na świeżym kliencie:** pierwszy dodawany serwer sam tworzy foldery `profiles` i `versions`. Dotąd import kończył się błędem („Wskaz dokladny katalog OTC zawierajacy profiles i versions”).

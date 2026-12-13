@@ -245,5 +245,3 @@ UIWidget
     anchors.right: parent.right
     step: 14
     pixels-scroll: true
-    $!mobile:
-      visible: false
