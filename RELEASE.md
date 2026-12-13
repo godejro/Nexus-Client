@@ -1,3 +1,4 @@
+- **Logowanie po imporcie w Server Forge.** Nowy serwer i jego wersja są od razu dostępne w formularzu logowania. Pierwszy import nie wymaga restartu i nie wybiera domyślnej wersji 8.60.
 - **Server Forge na świeżym kliencie:** pierwszy dodawany serwer sam tworzy foldery `profiles` i `versions`. Dotąd import kończył się błędem („Wskaz dokladny katalog OTC zawierajacy profiles i versions”).
 - **Okno logowania bez mignięcia przy starcie:** okno pokazuje się dopiero, gdy jest wypełnione i ma właściwy rozmiar, a stare okno logowania nie rysuje się już pod spodem.
 - Sklep NPC wyróżnia dokładne dopasowanie i sprawdza zaznaczenie, cenę oraz podgląd przed transakcją. Market używa ilości z suwaka.

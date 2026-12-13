@@ -216,12 +216,21 @@ function EnterGame.onProfileChange(comboBox, text, profileId)
     enterGame:getChildById('serverHostTextEdit'):setText(loginHost)
     enterGame:getChildById('serverPortTextEdit'):setText(tonumber(profile.loginPort) or 7171)
     enterGame:getChildById('httpLoginBox'):setChecked(profile.loginType == 'http-json')
-    clientBox:setCurrentOption(tonumber(profile.clientVersion))
+    -- Forge can install a version after the login widgets were created.
+    local version = tonumber(profile.clientVersion)
+    if version and not clientBox:isOption(version) and g_game.addSupportedClient(version) then
+        clientBox:addOption(version)
+    end
+    clientBox:setCurrentOption(version)
     restoreCredentialsForHost(loginHost)
     updateLabelText()
 end
 
-local function populateProfileList()
+function EnterGame.refreshProfiles(preferredId)
+    if not enterGame or not clientBox then return false end
+    if profileBox then
+        disconnect(profileBox, { onOptionChange = EnterGame.onProfileChange })
+    end
     profileBox = enterGame:getChildById('profileComboBox')
     profileBox:clearOptions()
 
@@ -230,6 +239,7 @@ local function populateProfileList()
         return
     end
     local profiles = manager.getSortedProfiles()
+    profileBox:setEnabled(#profiles > 0)
     for _, profile in ipairs(profiles) do
         profileBox:addOption(profile.name or profile.id, profile.id)
     end
@@ -238,7 +248,7 @@ local function populateProfileList()
         onOptionChange = EnterGame.onProfileChange
     })
 
-    local selected = manager.getSelectedProfileId()
+    local selected = preferredId or manager.getSelectedProfileId()
     if selected ~= '' and manager.getProfile(selected) then
         -- addOption already selects the first row without our callback connected.
         -- Always synchronize the form, even if the selected row did not change.
@@ -249,8 +259,8 @@ local function populateProfileList()
         profileBox:setCurrentOptionByData(profiles[1].id, true)
         EnterGame.onProfileChange(profileBox, profiles[1].name, profiles[1].id)
     else
-        profileBox:addOption(tr('Add a server in Nexus Studio'), '')
-        profileBox:setEnabled(false)
+        profileBox:addOption(tr('Add a server in Server Forge'), '')
+        return false
     end
 end
 
@@ -359,7 +369,7 @@ function EnterGame.init()
         onOptionChange = EnterGame.onClientVersionChange
     })
 
-    populateProfileList()
+    EnterGame.refreshProfiles()
 
     connect(enterGame:getChildById('rememberEmailBox'), {
         onCheckChange = function(self, checked)
@@ -1045,6 +1055,12 @@ function EnterGame.doLogin()
     local loginType
     local manager = getProfileManager()
     local selectedProfileId = getSelectedProfileId()
+    if selectedProfileId == '' and profileBox and manager and
+        (#manager.getSortedProfiles() > 0 or not G.host:match('%S')) then
+        local box = displayErrorBox(tr('Profile Error'), tr('Select a server in Server Forge before logging in.'))
+        connect(box, { onOk = EnterGame.show })
+        return
+    end
     local activeProfile
     G.loginFields, G.loginAccountField = nil, nil
 

@@ -292,6 +292,19 @@ end
 local function doLogin()
     local EG = entergame()
     if not EG then return end
+    local option = card.server:getCurrentOption()
+    local id = option and option.data
+    if not id or id == '' or not profiles() or not profiles().getProfile(id) then
+        displayErrorBox(tr('Profile Error'), tr('Add or select a server in Server Forge first.'))
+        return
+    end
+    local selected = currentProfile()
+    if not selected or selected.id ~= id then
+        -- Never submit credentials from one form to another server.
+        refreshServers(id)
+        displayErrorBox(tr('Profile Error'), tr('Server selection refreshed. Check the server and account before logging in.'))
+        return
+    end
     pushForm()
     -- The launcher goes away while connecting; it comes back if the login
     -- fails or the character list is cancelled.
@@ -821,8 +834,12 @@ end
 
 -- Called by Server Forge after a server was added / restored.
 function refreshServers(selectId)
+    -- Both lists must see the same catalog, including the first server installed.
+    local EG = entergame()
+    if EG and EG.refreshProfiles then EG.refreshProfiles(selectId) end
     if not card then return end
     fillServerBox()
+    pullForm()
     local manager = profiles()
     local profile = selectId and manager and manager.getProfile(selectId)
     if profile then selectProfile(profile) end
