@@ -197,9 +197,38 @@ local function center()
     end
 end
 
+-- The login window is drawn only once it is filled in and has its final
+-- height; its first frames used to flash with empty fields and a wrong size.
+local revealEvent
+local fillServerBox, pullForm
+local REVEAL_STEP_MS = 40
+local REVEAL_TRIES = 10
+local function reveal(tries)
+    revealEvent = nil
+    if not card or card:isDestroyed() or not card:isVisible() then return end
+    if card.server:getText() == '' and tries > 0 then
+        fillServerBox()
+        pullForm()
+        revealEvent = scheduleEvent(function() reveal(tries - 1) end, REVEAL_STEP_MS)
+        return
+    end
+    card:updateLayout()
+    fitCard()
+    center()
+    card:setOpacity(1)
+    bar:setOpacity(1)
+    -- Safety check only: does nothing when the size is already right.
+    scheduleEvent(function() fitCard() center() end, 120)
+end
+
 -- Login + button bar (+ an open window) together.
 local function showStart(visible)
     if not card then return end
+    if revealEvent then removeEvent(revealEvent) revealEvent = nil end
+    if visible then
+        card:setOpacity(0)
+        bar:setOpacity(0)
+    end
     card:setVisible(visible)
     bar:setVisible(visible)
     if not visible then
@@ -208,7 +237,7 @@ local function showStart(visible)
     end
     if visible then
         center()
-        scheduleEvent(function() fitCard() center() end, 120)
+        revealEvent = scheduleEvent(function() reveal(REVEAL_TRIES) end, REVEAL_STEP_MS)
     end
 end
 
@@ -229,7 +258,7 @@ end
 
 -- Copies what the client's window holds (after a server change it loads
 -- the remembered email / password of that server) into the Play form.
-local function pullForm()
+pullForm = function()
     if not card then return end
     local name, pass = hiddenField('accountNameTextEdit'), hiddenField('accountPasswordTextEdit')
     if name then card.email:setText(name:getText()) end
@@ -248,7 +277,7 @@ local function pushForm()
     if auto then auto:setChecked(card.autoLogin:isChecked()) end
 end
 
-local function fillServerBox()
+fillServerBox = function()
     local manager = profiles()
     card.filling = true
     card.server:clearOptions()
@@ -810,6 +839,7 @@ function init()
     local root = g_ui.getRootWidget()
     card = g_ui.createWidget('LauncherLogin', root) card:setId('launcherLogin')
     bar = g_ui.createWidget('LauncherBar', root) bar:setId('launcherBar')
+    card:hide() bar:hide() -- placeLogin() shows them when they are ready
     win = g_ui.createWidget('LauncherWindow', root) win:setId('launcherWindow') win:hide()
     setupWindowFrame()
     chars = g_ui.createWidget('LauncherChars', root) chars:setId('launcherCharacters') chars:hide()
@@ -992,6 +1022,9 @@ function init()
     if EG then
         savedPlace = EG.placeUnderLogo
         EG.placeUnderLogo = function()
+            -- Hidden at once, so the client's own window is never drawn.
+            local window = enterGameWindow()
+            if card and window and window:isVisible() then window:hide() end
             if savedPlace then savedPlace() end
             scheduleEvent(placeLogin, 10)
         end
@@ -999,7 +1032,6 @@ function init()
     connect(g_game, { onGameStart = onGameStart, onGameEnd = onGameEnd })
     setTab('play')
     if g_game.isOnline() then showStart(false) else placeLogin() end
-    scheduleEvent(function() fitCard() center() end, 50)
     -- An update can start a moment after the start: the launcher steps aside.
     updateWatch = cycleEvent(function()
         local updater = modules.client_nexusupdate
@@ -1008,6 +1040,7 @@ function init()
 end
 
 function terminate()
+    if revealEvent then removeEvent(revealEvent) revealEvent = nil end
     if updateWait then removeEvent(updateWait) updateWait = nil end
     if updateWatch then removeEvent(updateWatch) updateWatch = nil end
     if not card then return end
