@@ -318,8 +318,9 @@ function TaskBoardController:syncResourceBalances()
 
     local rerollBalance = tonumber(self.rerollPoints) or 0
     self.rerollPoints = rerollBalance
-    self.claimDailyWarning = rerollBalance >= REROLL_TOKEN_CAP
-    self.claimDailyAvailable = self.claimDailyServerAvailable and rerollBalance < REROLL_TOKEN_CAP
+    local rerollCap = self.rerollCap or REROLL_TOKEN_CAP
+    self.claimDailyWarning = rerollBalance >= rerollCap
+    self.claimDailyAvailable = self.claimDailyServerAvailable and rerollBalance < rerollCap
 
     if self.preferredModal then
         self:rebuildPreferredSlots()

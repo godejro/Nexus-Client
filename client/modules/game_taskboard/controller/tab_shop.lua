@@ -52,7 +52,8 @@ function TaskBoardController:buyItem(itemId)
     if not item then
         return
     end
-    local msg = tr("Do you really want to buy '%s' for %s Hunting Task Points?", item.title, comma_value(item.price))
+    local currency = item.resource and "Elite Bounty Points" or "Hunting Task Points"
+    local msg = tr("Do you really want to buy '%s' for %s " .. currency .. "?", item.title, comma_value(item.price))
     local function yes()
         g_game.taskHuntingShopPurchase(item.id)
         if confirmBox then
@@ -80,7 +81,9 @@ function TaskBoardController:updateShopBalance(balance)
     self.shopBalance = balance
     -- shopItems canAfford field needs to be updated
     for i, item in ipairs(self.shopItems or {}) do
-        self.shopItems[i].canAfford = balance >= item.price
+        if not item.resource then
+            self.shopItems[i].canAfford = balance >= item.price
+        end
     end
     self.shopItems = self.shopItems
 end
@@ -141,8 +144,10 @@ function TaskBoardController:parseShopItem(raw)
         data.lookMount = 0
         data.isItem = (data.itemId > 0)
         data.previewType = data.isItem and 'item' or nil
-    elseif offerType == SHOP_OFFER_TYPE_BONUS_PROMOTION then
-        local defaults = SHOP_BONUS_DEFAULTS[SHOP_OFFER_TYPE_BONUS_PROMOTION] or {}
+    elseif SHOP_BONUS_DEFAULTS[offerType] and data.title == "" then
+        local defaults = SHOP_BONUS_DEFAULTS[offerType]
+        data.resource = defaults.resource
+        data.backdrop = SHOP_BACKDROP_IMAGES[SHOP_OFFER_TYPE_BONUS_PROMOTION]
         data.title = defaults.title or data.title
         data.description = defaults.description or data.description
         data.imageSource = defaults.image or ""
@@ -157,7 +162,10 @@ function TaskBoardController:parseShopItem(raw)
     end
 
     local balance = tonumber(self.shopBalance)
-    if not balance or balance <= 0 then
+    if data.resource then
+        local player = g_game.getLocalPlayer()
+        balance = player and player:getResourceBalance(data.resource) or 0
+    elseif not balance or balance <= 0 then
         local player = g_game.getLocalPlayer()
         balance = player and player:getResourceBalance(ResourceTypes.TASK_HUNTING) or balance or 0
     end

@@ -1,3 +1,4 @@
+- **Sklep i tablica zadań w 15.40:** kategorie sklepu Misc, Outfits i Decorations oraz Hunting Task Shop znowu się wczytują. Doszły nowe oferty (Elite Promotion Point, Weekly Talisman, Reroll Token Limit), a zadania bounty pokazują właściwą liczbę zabitych potworów.
 - **Wheel of Destiny - opisy perków:** opisy znów się wyświetlają, z pełnymi tekstami dla wszystkich profesji. Wcześniej kolorowe teksty były puste.
 - **Gem Atelier 15.40:** na serwerach z wersją 15.40 nowe okno z 8 naczyniami, Reshape i nowymi modami oraz układ koła z tej wersji. Starsze wersje bez zmian.
 - **Server Forge:** porównuje klienta serwera z oficjalnym i wypisuje w raporcie nowe funkcje, pakiety i układ koła. Niczego nie blokuje.

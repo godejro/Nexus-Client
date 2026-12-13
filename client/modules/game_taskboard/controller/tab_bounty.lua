@@ -34,8 +34,11 @@ function TaskBoardController:onBountyServerData(header, monsters, talisman)
 
     self.claimDailyServerAvailable = claimDaily == 1
     self.rerollPoints = rerollPoints
-    self.claimDailyAvailable = self.claimDailyServerAvailable and rerollPoints < REROLL_TOKEN_CAP
-    self.claimDailyWarning = (rerollPoints >= REROLL_TOKEN_CAP)
+    -- 15.40 sends the limit (10, or 20 after buying the upgrade).
+    local limit = tonumber(header.rerollLimit) or 0
+    self.rerollCap = (limit == 20) and limit or REROLL_TOKEN_CAP
+    self.claimDailyAvailable = self.claimDailyServerAvailable and rerollPoints < self.rerollCap
+    self.claimDailyWarning = (rerollPoints >= self.rerollCap)
     self.bountyDifficulty = difficulty
 
     -- Build bountyTasks table for *for loop in HTML

@@ -1,0 +1,11 @@
+Module
+  name: game_protocol1540
+  description: Server packets whose layout changed in 15.40 (task board, store, purchase data, anniversary calendar)
+  author: Nexus
+  sandboxed: true
+  autoload: true
+  autoload-priority: 1010
+  dependencies: [ gamelib ]
+  scripts: [ protocol1540 ]
+  @onLoad: init()
+  @onUnload: terminate()
