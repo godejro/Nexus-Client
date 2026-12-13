@@ -178,17 +178,17 @@ function g_tooltip.terminate()
     g_tooltip = nil
 end
 
+-- Tooltips are strings or coloured text lists (see setStringColor).
+local function setToolTipText(text)
+    if type(text) == 'table' then
+        toolTipLabel:setColoredText(text)
+    else
+        toolTipLabel:setText(tostring(text))
+    end
+end
+
 function g_tooltip.display(text)
-    if not text then
-        return
-    end
-    
-    -- Convert to string if not already
-    if type(text) ~= "string" then
-        text = tostring(text)
-    end
-    
-    if text:len() == 0 then
+    if not text or text == '' or (type(text) == 'table' and #text == 0) then
         return
     end
     
@@ -196,7 +196,7 @@ function g_tooltip.display(text)
         return
     end
 
-    toolTipLabel:setText(text)
+    setToolTipText(text)
     toolTipLabel:resizeToText()
     toolTipLabel:resize(toolTipLabel:getWidth() + 4, toolTipLabel:getHeight() + 4)
     toolTipLabel:show()
@@ -318,8 +318,8 @@ function UIWidget:setTooltip(text)
     end
     local target=tooltipWidget or self
     if currentHoveredWidget==target and toolTipLabel and toolTipLabel:isVisible() then
-        if text and tostring(text)~='' then
-            toolTipLabel:setText(tostring(text))
+        if text and text~='' and (type(text)~='table' or #text>0) then
+            setToolTipText(text)
             toolTipLabel:resizeToText()
             toolTipLabel:resize(toolTipLabel:getWidth()+4,toolTipLabel:getHeight()+4)
             moveToolTip(true)

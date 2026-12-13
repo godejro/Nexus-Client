@@ -103,6 +103,7 @@ local function reportText(detection, extra)
             end
         end
         section('Ostrzezenia', detection.warnings)
+        section('Nowosci w kliencie serwera (ponad oficjalny klient)', detection.findings and detection.findings.lines)
         if detection.installation then
             add('')
             add('Zainstalowano profil: ' .. tostring(detection.installation.profile))
@@ -239,6 +240,7 @@ addServer = function(acceptLocal)
         end
         showDetection(result)
         if result.installation then
+            pcall(Forge.saveFindings, root, result.installation.profile, result)
             local manager = modules.client_profiles
             if manager and manager.reload then pcall(manager.reload) end
             if modules.client_launcher and modules.client_launcher.refreshServers then pcall(modules.client_launcher.refreshServers, result.installation.profile) end

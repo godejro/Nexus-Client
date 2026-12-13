@@ -44,6 +44,9 @@ local defaultExportString = {
 }
 
 local function normalizeEquipedGems(equipedGems)
+  if WheelVersion.gems then
+    return WheelGems.normalize(equipedGems)
+  end
   if type(equipedGems) ~= "table" then
     return {-1, -1, -1, -1}
   end
@@ -696,6 +699,8 @@ function WheelOfDestiny.onDestinyWheel(playerId, canView, changeState, vocationI
     return
   end
 
+  WheelVersion.apply()
+
   if table.empty(WheelOfDestiny.internalPreset) then
     WheelOfDestiny.loadWheelPresets()
   end
@@ -1200,7 +1205,7 @@ function resetWheel(ignoreprotocol)
   end
 
   WheelOfDestiny.equipedGemBonuses = {}
-  WheelOfDestiny.equipedGems = {-1, -1, -1, -1}
+  WheelOfDestiny.equipedGems = normalizeEquipedGems({})
 
   WheelOfDestiny.configureDedicationPerk()
   WheelOfDestiny.configureConvictionPerk()
@@ -1338,7 +1343,7 @@ function WheelOfDestiny.configureVessels()
         widget.value:setText("+" .. value)
       else
         if data.bonusType == "augment" or data.bonusType == "mitigation" then
-          widget.value:setText("+" .. value .. "%")
+          widget.value:setText("+" .. value .. (data.unit or "%"))
         else
           widget.value:setText(data.value)
         end
@@ -1430,11 +1435,17 @@ function WheelOfDestiny.configureSummary()
     :: continue ::
   end
 
+  if WheelVersion.gems then
+    local grades = WheelGems.gradeBonus()
+    health, mana, cap = health + grades, mana + grades, cap + grades
+  end
+
   -- damage and healing
   local damage = 0
 
   -- wheel damage
-  for _, points in ipairs(WheelOfDestiny.passivePoints) do
+  for domain, points in ipairs(WheelOfDestiny.passivePoints) do
+    points = points + (WheelOfDestiny.extraPassivePoints[domain] or 0)
     if points >= 1000 then
       damage = damage + 20
     elseif points >= 500 then
@@ -1480,7 +1491,7 @@ function WheelOfDestiny.configureSummary()
       widget.info:setTooltip('Increase your mitigation multiplicatively.')
       widget.info:setVisible(true)
     elseif t == "Life Leech" then
-      local lifeleech = convictions[4]
+      local lifeleech = convictions[6]
       if not lifeleech or lifeleech.points == 0 then
         widget:destroy()
         goto label
@@ -1489,7 +1500,7 @@ function WheelOfDestiny.configureSummary()
       widget.value:setText(lifeleech.stringPoint)
       widget.info:setVisible(false)
     elseif t == "Mana Leech" then
-      local manaleech = convictions[5]
+      local manaleech = convictions[7]
       if not manaleech or manaleech.points == 0 then
         widget:destroy()
         goto label
@@ -1541,7 +1552,7 @@ function WheelOfDestiny.configureSummary()
       widget.info:setTooltip(c.tooltip)
       hasCreated = true
     elseif t == "skill" then
-      local c = convictions[3]
+      local c = convictions[5]
       if not c then
         widget:destroy()
         goto label
@@ -1561,11 +1572,11 @@ function WheelOfDestiny.configureSummary()
   end
 
   local f_table = {
-    [6] = "spell_1",
-    [7] = "spell_2",
-    [8] = "spell_3",
-    [9] = "spell_4",
-    [10] = "spell_5",
+    [8] = "spell_1",
+    [9] = "spell_2",
+    [10] = "spell_3",
+    [11] = "spell_4",
+    [12] = "spell_5",
   }
 
   --- Convictions
@@ -1624,8 +1635,8 @@ function WheelOfDestiny.configureSummary()
 
 
   local avatarName = "Avatar Of Nature"
-  local spell1, tooltip1 = "Blessing of the Gr...", "Blessing of the Grave"
-  local spell2, tooltip2 = "Blessing of the Gr...", "Blessing of the Grave"
+  local spell1, tooltip1 = "Blessing of the Gr...", "Blessing of the Grove"
+  local spell2, tooltip2 = "Blessing of the Gr...", "Blessing of the Grove"
   local vocation = WheelOfDestiny.vocationId
   if vocation == KNIGHT then
     avatarName = "Avatar of Steel"
@@ -1648,7 +1659,7 @@ function WheelOfDestiny.configureSummary()
   elseif vocation == DRUID then
     avatarName = "Avatar of Nature"
     spell1 = "Blessing of the Gr..."
-    tooltip1 = "Blessing of the Grave"
+    tooltip1 = "Blessing of the Grove"
     spell2 = "Twin Bursts"
     tooltip2 = "Twin Bursts"
   elseif vocation == MONK then
@@ -1660,7 +1671,7 @@ function WheelOfDestiny.configureSummary()
   end
 
   local m1, m2 = getPassiveInfo(4)
-  local passive = WheelOfDestiny.passivePoints[4]
+  local passive = WheelOfDestiny.passivePoints[4] + (WheelOfDestiny.extraPassivePoints[4] or 0)
 
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText(avatarName)
@@ -1676,7 +1687,7 @@ function WheelOfDestiny.configureSummary()
   widget.info:setTooltip(m2)
 
   local m1, m2 = getPassiveInfo(2)
-  local passive = WheelOfDestiny.passivePoints[2]
+  local passive = WheelOfDestiny.passivePoints[2] + (WheelOfDestiny.extraPassivePoints[2] or 0)
 
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText(spell1)
@@ -1693,7 +1704,7 @@ function WheelOfDestiny.configureSummary()
   widget.info:setTooltip(m2)
   ------------------
   local m1, m2 = getPassiveInfo(1)
-  local passive = WheelOfDestiny.passivePoints[1]
+  local passive = WheelOfDestiny.passivePoints[1] + (WheelOfDestiny.extraPassivePoints[1] or 0)
 
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText("Gift of Life")
@@ -1709,7 +1720,7 @@ function WheelOfDestiny.configureSummary()
   widget.info:setTooltip(m2)
   ------------------
   local m1, m2 = getPassiveInfo(3)
-  local passive = WheelOfDestiny.passivePoints[3]
+  local passive = WheelOfDestiny.passivePoints[3] + (WheelOfDestiny.extraPassivePoints[3] or 0)
 
   local widget = g_ui.createWidget("PerksPanel", wheelOfDestinyWindow.summary.tabContent)
   widget.perk:setText(spell2)
@@ -1798,11 +1809,14 @@ function WheelOfDestiny.configureSummary()
   -----------------------------------------------------------------------------------
 
   local f_table = {
-    [11] = "vessel.1",
-    [12] = "vessel.2",
-    [13] = "vessel.3",
-    [14] = "vessel.4",
+    [13] = "vessel.1",
+    [14] = "vessel.2",
+    [15] = "vessel.3",
+    [16] = "vessel.4",
   }
+  if WheelVersion.gems then
+    f_table = WheelGems.summaryRows
+  end
 
   local hasCreated = false
   for _, t in pairs(f_table) do
@@ -1852,6 +1866,10 @@ function WheelOfDestiny.create(playerId, canView, changeState, vocationId, point
     if player then
       WheelOfDestiny.vocationId = translateWheelVocation(player:getVocation())
     end
+  end
+
+  if WheelVersion.gems then
+    WheelGems.dropMissingGems()
   end
 
   -- order
@@ -1963,6 +1981,13 @@ function WheelOfDestiny.resetPassiveFocus()
   end
 end
 
+-- 15.40+: eight gem ids (two bytes each, 65535 = empty) behind the points.
+local function packFreeGems(dataParts, gems)
+  for _, gemID in ipairs(WheelGems.normalize(gems)) do
+    table.insert(dataParts, string.pack_custom("I2", gemID < 0 and 65535 or gemID))
+  end
+end
+
 local function getGemStruct(preset)
 	local struct = {
 		[GemDomains.GREEN] = {gemID = -1},
@@ -1984,6 +2009,9 @@ local function getGemStruct(preset)
 end
 
 local function getLocalGemStruct()
+  if WheelVersion.gems then
+    return WheelGems.normalize(WheelOfDestiny.equipedGems)
+  end
   local struct = {-1, -1, -1, -1}
 
   for _, id in pairs(WheelOfDestiny.equipedGems) do
@@ -2002,8 +2030,12 @@ end
 function onWheelOfDestinyApply(close, ignoreprotocol)
   local struct = getGemStruct()
 
-
-  if not ignoreprotocol then
+  if not ignoreprotocol and WheelVersion.gems then
+    if WheelOfDestiny.currentPreset then
+      WheelOfDestiny.currentPreset.equipedGems = getLocalGemStruct()
+    end
+    WheelGems.sendApply()
+  elseif not ignoreprotocol then
     local g = (struct[GemDomains.GREEN] or {}).gemID or 0
     local r = (struct[GemDomains.RED] or {}).gemID or 0
     local a = (struct[GemDomains.ACQUA] or {}).gemID or 0
@@ -2035,6 +2067,9 @@ end
 
 function WheelOfDestiny.configurePassives()
   WheelOfDestiny.extraPassivePoints = table.reserve(4, 0)
+  if WheelVersion.gems then
+    WheelGems.addPassivePoints(WheelOfDestiny.extraPassivePoints)
+  end
 
   for i = 0, 3 do
     local data = GemAtelier.getEquipedGem(i)
@@ -2086,6 +2121,8 @@ function WheelOfDestiny.configurePassives()
   end
 
   WheelOfDestiny.configureRevelationPerks()
+  -- The stages in the summary depend on the extra points counted above.
+  WheelOfDestiny.configureSummary()
 end
 
 function WheelOfDestiny.onWheelPassiveClick(domain)
@@ -2185,9 +2222,7 @@ function WheelOfDestiny.configureRevelationPerks()
   end
 
   local m1, m2 = getPassiveInfo(1)
-  local passive = WheelOfDestiny.passivePoints[1]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[1] or 0
-  passive = passive + extraPoints
+  local passive = WheelOfDestiny.passivePoints[1] + (WheelOfDestiny.extraPassivePoints[1] or 0)
 
   wheelOfDestinyWindow.revelationPerks.tabContent.spell2.value:setText("Locked")
   if passive >= 1000 then
@@ -2198,12 +2233,12 @@ function WheelOfDestiny.configureRevelationPerks()
     wheelOfDestinyWindow.revelationPerks.tabContent.spell2.value:setText("Stage 1")
   end
 
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell2:setTooltip(m1)
+  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell2:setTooltip(m2)
 
 
   local avatarName = "Avatar Of Nature"
-  local spell1, tooltip1 = "Blessing of the Gr...", "Blessing of the Grave"
-  local spell2, tooltip2 = "Blessing of the Gr...", "Blessing of the Grave"
+  local spell1, tooltip1 = "Blessing of the Gr...", "Blessing of the Grove"
+  local spell2, tooltip2 = "Blessing of the Gr...", "Blessing of the Grove"
   local vocation = WheelOfDestiny.vocationId
   if vocation == KNIGHT then
     avatarName = "Avatar of Steel"
@@ -2226,7 +2261,7 @@ function WheelOfDestiny.configureRevelationPerks()
   elseif vocation == DRUID then
     avatarName = "Avatar of Nature"
     spell1 = "Blessing of the Gr..."
-    tooltip1 = "Blessing of the Grave"
+    tooltip1 = "Blessing of the Grove"
     spell2 = "Twin Bursts"
     tooltip2 = "Twin Bursts"
   elseif vocation == MONK then
@@ -2238,9 +2273,7 @@ function WheelOfDestiny.configureRevelationPerks()
   end
 
   local m1, m2 = getPassiveInfo(4)
-  local passive = WheelOfDestiny.passivePoints[4]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[4] or 0
-  passive = passive + extraPoints
+  local passive = WheelOfDestiny.passivePoints[4] + (WheelOfDestiny.extraPassivePoints[4] or 0)
 
   wheelOfDestinyWindow.revelationPerks.tabContent.avatar.perk1:setText(avatarName)
   wheelOfDestinyWindow.revelationPerks.tabContent.avatar.value:setText("Locked")
@@ -2252,12 +2285,10 @@ function WheelOfDestiny.configureRevelationPerks()
     wheelOfDestinyWindow.revelationPerks.tabContent.avatar.value:setText("Stage 1")
   end
 
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoAvatar:setTooltip(m1)
+  wheelOfDestinyWindow.revelationPerks.tabContent.infoAvatar:setTooltip(m2)
 
   local m1, m2 = getPassiveInfo(2)
-  local passive = WheelOfDestiny.passivePoints[2]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[2] or 0
-  passive = passive + extraPoints
+  local passive = WheelOfDestiny.passivePoints[2] + (WheelOfDestiny.extraPassivePoints[2] or 0)
 
   wheelOfDestinyWindow.revelationPerks.tabContent.spell1.perk2:setText(spell1)
   wheelOfDestinyWindow.revelationPerks.tabContent.spell1.perk2:setTooltip(tooltip1)
@@ -2270,12 +2301,10 @@ function WheelOfDestiny.configureRevelationPerks()
     wheelOfDestinyWindow.revelationPerks.tabContent.spell1.value:setText("Stage 1")
   end
 
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell1:setTooltip(m1)
+  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell1:setTooltip(m2)
 
   local m1, m2 = getPassiveInfo(3)
-  local passive = WheelOfDestiny.passivePoints[3]
-  local extraPoints = WheelOfDestiny.extraPassivePoints[3] or 0
-  passive = passive + extraPoints
+  local passive = WheelOfDestiny.passivePoints[3] + (WheelOfDestiny.extraPassivePoints[3] or 0)
 
   wheelOfDestinyWindow.revelationPerks.tabContent.spell3.perk4:setText(spell2)
   wheelOfDestinyWindow.revelationPerks.tabContent.spell3.perk4:setTooltip(tooltip2)
@@ -2288,7 +2317,7 @@ function WheelOfDestiny.configureRevelationPerks()
     wheelOfDestinyWindow.revelationPerks.tabContent.spell3.value:setText("Stage 1")
   end
 
-  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell3:setTooltip(m1)
+  wheelOfDestinyWindow.revelationPerks.tabContent.infoSpell3:setTooltip(m2)
 end
 
 local function checkValidName(text)
@@ -2397,6 +2426,10 @@ function WheelOfDestiny.onImportConfig(base64Data)
     index = index + 1
   end
 
+  if WheelVersion.gems then
+    equipedGems = WheelGems.fromBytes(equipedGems)
+  end
+
   while #equipedGems < 4 do
     table.insert(equipedGems, -1)
   end
@@ -2490,6 +2523,10 @@ function WheelOfDestiny.onExportConfig()
 	-- Note: Gem ID 0 is valid! Use 255 as marker for no gem (-1)
 	local gems = getGemStruct()
 	local gemOrder = {GemDomains.GREEN, GemDomains.RED, GemDomains.ACQUA, GemDomains.PURPLE}
+	if WheelVersion.gems then
+		packFreeGems(dataParts, equipedGems)
+		gemOrder = {}
+	end
 	for _, domain in ipairs(gemOrder) do
 		local gemData = gems[domain]
 		local gemID = gemData and gemData.gemID or -1
@@ -2562,6 +2599,10 @@ function WheelOfDestiny.getExportCode(preset)
   -- Note: Gem ID 0 is valid! Use 255 as marker for no gem (-1)
   local gems = getGemStruct(preset)
   local gemOrder = {GemDomains.GREEN, GemDomains.RED, GemDomains.ACQUA, GemDomains.PURPLE}
+  if WheelVersion.gems then
+    packFreeGems(dataParts, equipedGems)
+    gemOrder = {}
+  end
   for _, domain in ipairs(gemOrder) do
     local gemData = gems[domain]
     local gemID = gemData and gemData.gemID or -1
@@ -2708,7 +2749,7 @@ function WheelOfDestiny.onConfirmCreatePreset()
       availablePoints = totalPoints,
       usedPoints = 0,
       pointInvested = table.reserve(36, 0),
-      equipedGems = {-1, -1, -1, -1}
+      equipedGems = normalizeEquipedGems({})
     }
 
   else
@@ -3470,7 +3511,11 @@ function WheelOfDestiny.onChangeGemButton(domain)
 end
 
 function WheelOfDestiny.setupPointsTooltip()
-  local tooltip = tr(WheelPointTooltip, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, WheelOfDestiny.scrollPoints)
+  local pointsText = WheelPointTooltip
+  if WheelVersion.gems then
+    pointsText = pointsText:gsub("maximum of %d+ points", "maximum of " .. WheelGems.modCount() .. " points")
+  end
+  local tooltip = tr(pointsText, WheelOfDestiny.levelPoints, WheelOfDestiny.extraGemPoints, WheelOfDestiny.scrollPoints)
   if WheelOfDestiny.scrollPoints > 0 then
     tooltip = tooltip .. "\nYou have received bonus promotion points by using the following items: "
     for k, v in pairs(WheelOfDestiny.usedPromotionScrolls) do
@@ -3484,6 +3529,10 @@ function WheelOfDestiny.setupPointsTooltip()
 
   if WheelOfDestiny.fromAchievementType and WheelOfDestiny.fromAchievementType > 0 then
     tooltip = tooltip .. "\nYou were rewarded 10 bonus promotion points for earning the achievement \"Path of Insight\"."
+  end
+
+  if WheelVersion.gems and WheelGems.shopPoints > 0 then
+    tooltip = tooltip .. string.format("\nPurchased %d bonus promotion point(s) in the Hunting Task Shop.", WheelGems.shopPoints)
   end
 
   wheelOfDestinyWindow.selection.pointsDesc:setTooltip(tooltip)

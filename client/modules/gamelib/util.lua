@@ -60,10 +60,6 @@ function formatMoney(amount, separator)
   return formatted
 end
 
-function setStringColor(str, color)
-    return str
-end
-
 function convertLongGold(amount, shortValue, normalized)
     local hasBillion = false
     local hasTrillion = false

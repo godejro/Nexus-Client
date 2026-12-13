@@ -15,8 +15,8 @@
 WheelVersion = WheelVersion or {}
 
 local MODERN_PROTOCOL = 1525
+local GEMS_PROTOCOL = 1540 -- eight free gem vessels, see wheel1540.lua
 local ICON_PATH = "/modules/game_wheel/images/spells/"
-local MARK = "\239\191\189" -- the augment bullet used by the base data
 
 -- Conviction slots that differ from the base data (15.25+). aug1/aug2 are
 -- the Stage I / Stage II effects; icon replaces the slice icon.
@@ -38,17 +38,71 @@ local SPELLS = {
     spell_4 = { name = "Energy Wave", aug1 = "Affected area enlarged", aug2 = "+10% Base Damage" },
   },
   [DRUID] = {
-    spell_1 = { name = "Strong Ice Wave", aug1 = "+6% Base Damage", aug2 = "Affected area enlarged" },
-    spell_3 = { name = "Forked Spells", aug1 = "-2s Cooldown", aug2 = "Hits +1 additional target", icon = "forked_glacier",
+    -- The slots follow the layout table of the official 15.25 - 15.40 clients.
+    spell_1 = { name = "Forked Spells", aug1 = "-2s Cooldown", aug2 = "Hits +1 additional target", icon = "forked_glacier",
       note = "Improves Forked Glacier and\nForked Thorns" },
+    spell_3 = { name = "Heal Friend", aug1 = "+4% Base Healing", aug2 = "+6% Base Healing", iconFrom = "spell_5" },
     spell_4 = { name = "Terra Wave", aug1 = "+5% Base Damage", aug2 = "Adds 10% life leech to this\nspell" },
-    spell_5 = { name = "Heal Friend", aug1 = "+4% Base Healing", aug2 = "+6% Base Healing" },
+    spell_5 = { name = "Strong Ice Wave", aug1 = "+6% Base Damage", aug2 = "Affected area enlarged", iconFrom = "spell_1" },
   },
   [MONK] = {
     spell_2 = { name = "Mass Spirit Mend", aug1 = "+8% Base Healing", aug2 = "-4s Cooldown" },
     spell_3 = { name = "Mystic Repulse", aug1 = "-6s Cooldown", aug2 = "+40% Base Damage" },
     spell_4 = { name = "Flurry of Blows", aug1 = "Affected area enlarged", aug2 = "+15% Base Damage" },
     spell_5 = { name = "Thousand Fist Blows", aug1 = "+40% Critical Extra Damage", aug2 = "-6s Cooldown", icon = "thousand_fist_blows" },
+  },
+}
+
+-- Full texts of the base augments. The slice panel shortens some of them; the
+-- tooltips and the hover panel use these.
+local BASE_SPELLS = {
+  [KNIGHT] = {
+    spell_1 = { name = "Front Sweep", aug1 = "Adds 5% life leech to this spell", aug2 = "+14% Base Damage" },
+    spell_2 = { name = "Groundshaker", aug1 = "+12.5% Base Damage", aug2 = "-2s Cooldown" },
+    spell_3 = { name = "Chivalrous Challenge", aug1 = "-20 Mana Cost", aug2 = "Jumps to +1 additional target" },
+    spell_4 = { name = "Intense Wound Cleansing", aug1 = "+10% Base Healing", aug2 = "-300s Cooldown" },
+    spell_5 = { name = "Fierce Berserk", aug1 = "-30 Mana Cost", aug2 = "+10% Base Damage" },
+  },
+  [PALADIN] = {
+    spell_1 = { name = "Sharpshooter", aug1 = "Enables the casting of support spells while active and Focus secondary group cooldown -8s", aug2 = "-6s Cooldown; distance skill bonus increased by +5%" },
+    spell_2 = { name = "Strong Ethereal Spear", aug1 = "-2s Cooldown", aug2 = "+380% Base Damage" },
+    spell_3 = { name = "Divine Dazzle", aug1 = "Jumps to +1 additional target", aug2 = "Duration increased; -4s Cooldown" },
+    spell_4 = { name = "Swift Foot", aug1 = "Focus secondary group cooldown -8s. Attacks and spells are enabled but dealt damage is reduced by 50%.", aug2 = "-6s Cooldown and the damage dealt is no longer reduced." },
+    spell_5 = { name = "Divine Caldera", aug1 = "-20 Mana Cost", aug2 = "+8.5% Base Damage" },
+  },
+  [SORCERER] = {
+    spell_1 = { name = "Focus Spells", aug1 = "+8% Base Damage", aug2 = "-4s Cooldown; Focus secondary group cooldown -4s", note = "Improves Hell's Core and\nRage of the Skies" },
+    spell_2 = { name = "Magic Shield", aug1 = "Enhanced effect", aug2 = "-6s Cooldown" },
+    spell_3 = { name = "Sap Strength", aug1 = "Affected area enlarged", aug2 = "Damage reduction increased" },
+    spell_4 = { name = "Energy Wave", aug1 = "+5% Base Damage", aug2 = "Affected area enlarged" },
+    spell_5 = { name = "Great Fire Wave", aug1 = "Adds 15% critical extra damage for this spell and grants a 10% chance (non-cumulative) for a critical hit.", aug2 = "+5% Base Damage" },
+  },
+  [DRUID] = {
+    spell_1 = { name = "Strong Ice Wave", aug1 = "Adds 3% mana leech to this spell", aug2 = "+8% Base Damage" },
+    spell_2 = { name = "Mass Healing", aug1 = "+5% Base Healing", aug2 = "Affected area enlarged" },
+    spell_3 = { name = "Nature's Embrace", aug1 = "+11% Base Healing", aug2 = "-10s Cooldown" },
+    spell_4 = { name = "Terra Wave", aug1 = "+5% Base Damage", aug2 = "Adds 5% life leech to this spell" },
+    spell_5 = { name = "Heal Friend", aug1 = "-10 Mana Cost", aug2 = "+5% Base Healing" },
+  },
+  [MONK] = {
+    spell_1 = { name = "Chained Penance", aug1 = "Adds 3% mana leech to this spell", aug2 = "Adds 25% critical extra damage for this spell and grants a 10% chance (non-cumulative) for a critical hit." },
+    spell_2 = { name = "Mass Spirit Mend", aug1 = "+8% Base Healing", aug2 = "Affected area enlarged" },
+    spell_3 = { name = "Mystic Repulse", aug1 = "-4s Cooldown", aug2 = "+40% Base Damage" },
+    spell_4 = { name = "Flurry of Blows", aug1 = "Adds 5% life leech to this spell", aug2 = "+15% Base Damage" },
+    spell_5 = { name = "Sweeping Takedown", aug1 = "Adds 3% mana leech to this spell", aug2 = "Adds 25% critical extra damage for this spell and grants a 10% chance (non-cumulative) for a critical hit." },
+  },
+}
+
+-- What the plain slices do (they had no description at all).
+local PLAIN_TOOLTIPS = {
+  lifeleech = "Increases your life leech: a part of the damage you deal is returned\nto you as hit points.",
+  manaleech = "Increases your mana leech: a part of the damage you deal is returned\nto you as mana.",
+  skill = {
+    [KNIGHT] = "Increases your sword, axe and club fighting skill.",
+    [PALADIN] = "Increases your distance fighting skill.",
+    [SORCERER] = "Increases your magic level.",
+    [DRUID] = "Increases your magic level.",
+    [MONK] = "Increases your fist fighting skill.",
   },
 }
 
@@ -105,11 +159,24 @@ function WheelVersion.isModern()
   return protocolVersion() >= MODERN_PROTOCOL
 end
 
+function WheelVersion.usesGemVessels()
+  return protocolVersion() >= GEMS_PROTOCOL
+end
+
 function WheelVersion.rename(name)
   if WheelVersion.active and RENAMES[name] then
     return RENAMES[name]
   end
   return name
+end
+
+-- Augment of a slice with its full texts, whatever the version.
+local function spellTexts(index)
+  local bonus = WheelBonus[index - 1]
+  if not bonus then return nil end
+  local voc = WheelOfDestiny.vocationId
+  local modern = WheelVersion.active and SPELLS[voc] and SPELLS[voc][bonus.conviction]
+  return modern or (BASE_SPELLS[voc] and BASE_SPELLS[voc][bonus.conviction]), bonus
 end
 
 local function spellOverride(index)
@@ -123,6 +190,9 @@ end
 
 -- Slice icon for 15.25+: {source, clip} or nil to keep the base icon.
 function WheelVersion.sliceIcon(index)
+  if WheelVersion.gems then
+    return WheelGems.sliceIcon(index)
+  end
   local override = spellOverride(index)
   if not override then
     return nil
@@ -203,16 +273,20 @@ end
 
 -- Called whenever the wheel opens: follows the protocol of the current server.
 function WheelVersion.apply()
-  local modern = WheelVersion.isModern()
-  if modern == WheelVersion.active then
+  local modern, gems = WheelVersion.isModern(), WheelVersion.usesGemVessels()
+  if modern == WheelVersion.active and gems == (WheelVersion.gems or false) then
     return
   end
+  restoreBaseData()
   if modern then
     applyModernData()
-  else
-    restoreBaseData()
+  end
+  if gems then
+    WheelGems.applyData(swapValue)
   end
   WheelVersion.active = modern
+  WheelVersion.gems = gems
+  WheelGems.updateWindow(gems)
 end
 
 ------------------------------------------------------------------------------
@@ -230,15 +304,22 @@ local function stageUnlocked(attribute, stage)
   return a and b
 end
 
-local function buildSlotText(override, points, maxPoints, attribute)
+local function buildSlotText(override, points, maxPoints, attribute, full)
   local t = {}
   -- Long names use the short prefix, like the base data ("Aug. Sweeping Takedown").
   local prefix = #override.name > 16 and "Aug. " or "Augmented "
+  -- The panel under the wheel has room for two lines per stage.
+  local function fit(text)
+    local lines = WheelVersion.wrapText(text, 26)
+    if not full and #lines > 2 then
+      lines = { lines[1], lines[2]:sub(1, 23) .. "..." }
+    end
+    return table.concat(lines, "\n")
+  end
+  local aug1, aug2 = fit(override.aug1), fit(override.aug2)
   setStringColor(t, prefix .. override.name .. "\n", (points >= maxPoints and "#C0C0C0" or "#707070"))
-  setStringColor(t, MARK, "white")
-  setStringColor(t, ": " .. override.aug1 .. "\n", stageUnlocked(attribute, 1) and "#C0C0C0" or "#707070")
-  setStringColor(t, MARK, "white")
-  setStringColor(t, ": " .. override.aug2, stageUnlocked(attribute, 2) and "#C0C0C0" or "#707070")
+  setStringColor(t, "I: " .. aug1 .. "\n", stageUnlocked(attribute, 1) and "#C0C0C0" or "#707070")
+  setStringColor(t, "II: " .. aug2, stageUnlocked(attribute, 2) and "#C0C0C0" or "#707070")
   if override.note then
     setStringColor(t, "\n" .. override.note, "#707070")
   end
@@ -247,12 +328,11 @@ end
 
 local function buildPerkTooltip(override)
   local message = {}
-  setStringColor(message, MARK, "white")
-  setStringColor(message, override.aug1:gsub("\n", " ") .. "\n", "#3F3F3F")
-  setStringColor(message, MARK, "white")
-  setStringColor(message, override.aug2:gsub("\n", " "), "#3F3F3F")
+  local function wrapped(text) return table.concat(WheelVersion.wrapText(text, 64), "\n") end
+  setStringColor(message, "I: " .. wrapped(override.aug1) .. "\n", "#3F3F3F")
+  setStringColor(message, "II: " .. wrapped(override.aug2), "#3F3F3F")
   if override.note then
-    setStringColor(message, "\n" .. override.note:gsub("\n", " "), "#3F3F3F")
+    setStringColor(message, "\n" .. wrapped(override.note), "#3F3F3F")
   end
   return message
 end
@@ -265,13 +345,20 @@ local function specialOverride(index)
     return nil
   end
   local bonus = WheelBonus[index - 1]
+  if WheelVersion.gems and bonus and bonus.conviction:find("^special_") then
+    return WheelConsts[bonus.conviction][WheelOfDestiny.vocationId]
+  end
   local byVocation = bonus and SPECIALS[bonus.conviction]
-  return byVocation and byVocation[WheelOfDestiny.vocationId] or nil
+  if not byVocation or not byVocation[WheelOfDestiny.vocationId] then
+    return nil
+  end
+  -- applyModernData / WheelGems.applyData put the right text here.
+  return WheelConsts[bonus.conviction][WheelOfDestiny.vocationId]
 end
 
 -- Slice text of a passive: name, then the description wrapped to the slice
 -- width (about 30 characters per line); shortened unless fullMessage.
-local function wrapText(text, width)
+function WheelVersion.wrapText(text, width)
   local lines, line = {}, ""
   for word in text:gsub("\n", " "):gmatch("%S+") do
     if #line + #word + 1 > width and #line > 0 then
@@ -286,7 +373,7 @@ local function wrapText(text, width)
 end
 
 local function buildSpecialText(special, fullMessage)
-  local lines = wrapText(special[2], 30)
+  local lines = WheelVersion.wrapText(special[2], 30)
   if not fullMessage and #lines > 4 then
     lines = { lines[1], lines[2], lines[3], lines[4]:sub(1, 26) .. "..." }
   end
@@ -295,37 +382,68 @@ end
 
 local baseConvictionBonus = getConvictionBonus
 function getConvictionBonus(index, fullMessage)
+  if WheelVersion.gems then
+    local text = WheelGems.convictionText(index, fullMessage)
+    if text then
+      return text
+    end
+  end
   local special = specialOverride(index)
   if special then
     return buildSpecialText(special, fullMessage)
   end
-  local override, bonus = spellOverride(index)
-  if override then
-    local points = WheelOfDestiny.pointInvested[index] or 0
-    return buildSlotText(override, points, bonus.maxPoints, WheelConsts[bonus.conviction])
+  local texts, slice = spellTexts(index)
+  if texts then
+    return buildSlotText(texts, WheelOfDestiny.pointInvested[index] or 0, slice.maxPoints, WheelConsts[slice.conviction], fullMessage)
   end
   return baseConvictionBonus(index, fullMessage)
 end
 
 local baseConvictionTooltip = getConvictionBonusTooltip
 function getConvictionBonusTooltip(index)
+  if WheelVersion.gems then
+    local text = WheelGems.convictionTooltip(index)
+    if text then
+      return text
+    end
+  end
   local special = specialOverride(index)
   if special then
     return special[2]
   end
-  local override = spellOverride(index)
-  if override then
-    return buildPerkTooltip(override)
+  local texts, bonus = spellTexts(index)
+  if texts then
+    return buildPerkTooltip(texts)
+  end
+  local plain = bonus and PLAIN_TOOLTIPS[bonus.conviction]
+  if plain then
+    return type(plain) == "table" and plain[WheelOfDestiny.vocationId] or plain
   end
   return baseConvictionTooltip(index)
 end
 
 -- Summary rows are keyed like getConvictionPerks' order table.
+local PLAIN_ROWS = { skill = 5, lifeleech = 6, manaleech = 7 }
 local PERK_ORDER = { special_1 = 1, special_2 = 2, spell_1 = 8, spell_2 = 9, spell_3 = 10, spell_4 = 11, spell_5 = 12 }
 
 local baseConvictionPerks = getConvictionPerks
 function getConvictionPerks()
   local convictions = baseConvictionPerks()
+  for key, text in pairs(PLAIN_TOOLTIPS) do
+    local row = convictions[PLAIN_ROWS[key]]
+    if row and not row.tooltip then
+      row.tooltip = type(text) == "table" and text[WheelOfDestiny.vocationId] or text
+    end
+  end
+  if WheelVersion.gems then
+    WheelGems.addConvictionRows(convictions)
+  end
+  for key, texts in pairs(BASE_SPELLS[WheelOfDestiny.vocationId] or {}) do
+    local row = convictions[PERK_ORDER[key]]
+    if row then
+      row.tooltip = buildPerkTooltip(texts)
+    end
+  end
   if not WheelVersion.active then
     return convictions
   end

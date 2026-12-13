@@ -16,6 +16,11 @@ local currentSearchText = ""
 local cachedBasicMods = {}
 local cachedSupremeMods = {}
 
+-- The market module has a function of this name, but only in its own sandbox.
+local function matchText(query, text)
+	return text ~= nil and text:lower():find(query:lower(), 1, true) ~= nil
+end
+
 GemRevealPrice = {
   [0] = 125000,  -- Lesser
   [1] = 1000000,  -- Regular
@@ -513,6 +518,10 @@ function GemAtelier.getEffectiveLevel(gemData, currentBonusID, supreme, gemSlot)
 	local basicUpgrade = WheelOfDestiny.basicModsUpgrade
 	local supremeUpgrade = WheelOfDestiny.supremeModsUpgrade
 	local upgradeTier = supreme and (supremeUpgrade[currentBonusID] or 0) or (basicUpgrade[currentBonusID] or 0)
+	-- 15.40+: a mod always uses its own grade.
+	if WheelVersion.gems then
+		return upgradeTier
+	end
 
 	if gemSlot == 0 then
 		return upgradeTier

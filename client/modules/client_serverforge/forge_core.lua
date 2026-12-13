@@ -47,6 +47,8 @@ local function progress(text, done, total)
     if F.onProgress then pcall(F.onProgress, text, done, total) end
 end
 
+F.yield, F.progress = yield, progress
+
 local function startsWith(s, p) return s:sub(1, #p) == p end
 local function lower(s) return tostring(s or ''):lower() end
 local function trim(s) return (tostring(s or ''):gsub('^%s+', ''):gsub('%s+$', '')) end
@@ -884,8 +886,11 @@ function F.detectClient(source, runtime)
         result.values = values
     end
     if #result.blockers == 0 then result.status = 'detected-live-test-required' end
+    if F.addFindings then F.addFindings(result) end
     return result
 end
+
+F.skippedExe = skippedExe
 
 -- ------------------------------------------------------------ audit
 local function checked(root, relative)

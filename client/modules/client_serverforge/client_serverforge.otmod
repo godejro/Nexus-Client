@@ -8,6 +8,6 @@ Module
   dependencies:
     - client_profiles
     - client_launcher
-  scripts: [ forge_core, serverforge ]
+  scripts: [ forge_core, forge_known, forge_findings, serverforge ]
   @onLoad: init()
   @onUnload: terminate()

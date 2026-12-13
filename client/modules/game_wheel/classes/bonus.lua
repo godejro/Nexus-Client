@@ -1841,6 +1841,7 @@ function getVesselBonus()
 
 		local bonus = k.supreme and SupremeGemDescription[k.bonusID] or RegularGemDescription[k.bonusID]
 		local firstString, secondString
+		bonus = setmetatable({text = bonus.text:gsub("\239\191\189%s*", ""), source = bonus}, {__index = bonus})
 		local skipIndex = bonus.text:find("\n")
 
 		if skipIndex then
@@ -1941,7 +1942,14 @@ function getVesselBonus()
 						tooltip = string.format("+%d%% Base Damage", number) -- Example adjustment
 					end
 				end
-				local existingBonus = findBonusByText(bonusName)
+				-- Base damage and critical damage of one spell are separate rows.
+				local existingBonus
+				for _, b in ipairs(bonuses) do
+					if b.augment == bonusName and b.template == bonus.tooltip then
+						existingBonus = b
+						break
+					end
+				end
 
 				if existingBonus then
 					existingBonus.value = existingBonus.value + tonumber(number)
@@ -1952,7 +1960,7 @@ function getVesselBonus()
 					if string.find(tooltip, "%%") then
 						tooltip = tr(tooltip, number)
 					end
-					bonuses[#bonuses + 1] = {bonusType = "augment", text = short_text(bonusName, 15), value = number, tooltip = tooltip}
+					bonuses[#bonuses + 1] = {bonusType = "augment", text = short_text(bonusName, 15), value = number, tooltip = tooltip, augment = bonusName, template = bonus.tooltip, unit = bonus.unit}
 				end
 			end
 		end
@@ -1969,6 +1977,9 @@ function getVesselBonus()
 			goto continue
 		end
 
+		if WheelVersion.gems and tonumber(v.value) > 30 then
+			v.value = 30 -- 15.40+: resistances from mods are capped
+		end
 		local valueString = tonumber(v.value) > 0 and "+" .. v.value or v.value
 		bonuses[#bonuses + 1] = {bonusType = v.bonusType, text = ("  " .. v.text:gsub(" Resistance", "")), value = (valueString .. "%")}
 		:: continue ::
@@ -1979,6 +1990,9 @@ function getVesselBonus()
 
 	if DHcount > 0 then
 		table.insert(bonuses, 1, {bonusType = "damagehealing", text = "Damage and Healing", value = "+" .. DHcount, tooltip = "If the Vessel Resonance matches the gem quality in this domain, a\nbonus of +1 to all damage and healing is granted. This bonus is\nincreased by 1 for greater gems.\n\nRegardless of the match, gems will always grant mod bonuses\nbased on the Vessel Resonance.\n? Lesser gems match Dormant Vessels (VR I)\n? Regular gems match Awakened Vessels (VR II)\n? Greater gems match Radiant Vessels (VR III)"})
+	end
+	if WheelVersion.gems and DHcount > 0 then
+		bonuses[1].tooltip = "Each filled Gem Vessel slice grants +1 damage and healing and\nunlocks a vessel in the Gem Atelier."
 	end
 	return bonuses
 end

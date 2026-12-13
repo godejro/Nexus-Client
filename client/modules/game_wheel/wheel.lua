@@ -18,7 +18,17 @@ if not SkillwheelStringsLibrary then
   SkillwheelStringsLibrary = {}
 end
 
+-- The base texts mark augments with a symbol the fonts do not have.
+local baseStringColor = setStringColor
+function setStringColor(t, text, color)
+  text = tostring(text):gsub("\239\191\189%s*", "")
+  if text ~= "" then
+    baseStringColor(t, text, color)
+  end
+end
+
 local function onGameStart()
+  WheelGems.onGameStart()
   if g_game.getClientVersion() >= 1310 then 
     local ret = WheelOfDestiny.loadWheelPresets()
     if not ret then
@@ -117,6 +127,8 @@ function terminate()
     onResourcesBalanceChange = onResourceBalance
   })
 
+  WheelGems.terminate()
+
   if wheelWindow then
     wheelWindow:destroy()
     wheelWindow = nil
@@ -142,6 +154,7 @@ function requestWheel()
       displayInfoBox(tr('Wheel of Destiny'), tr('No reply from this world. Check the character requirements and try again.'))
     end
   end, 5000)
+  WheelGems.ensureProtocol()
   g_game.openWheel(player:getId())
 end
 function wheelReply(...)
@@ -196,6 +209,7 @@ function hide()
 end
 
 function onGameEnd()
+  WheelGems.onGameEnd()
   hide()
   WheelOfDestiny.saveWheelPresets()
 

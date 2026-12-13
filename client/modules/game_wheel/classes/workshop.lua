@@ -175,6 +175,18 @@ function Workshop.createFragments()
 		end
 	end
 
+	-- Supreme mods added after the base ranges (15.40: 94 and up).
+	if vocationMods then
+		for id = 94, 120 do
+			local info = vocationMods[id]
+			if info then
+				info.modID = id
+				info.supreme = true
+				table.insert(fragmentList, info)
+			end
+		end
+	end
+
 	for id = 0, #BasicMods do
 		local info = BasicMods[id]
 		if info then
@@ -530,6 +542,9 @@ function Workshop.getBonusDescription(modInfo, relativeTier)
 	local step = bonusStep[WheelOfDestiny.vocationId]
 
 	local function getStepBonus(baseStep, stepType)
+		if modInfo.values then
+			return modInfo.values[(targetTier or 0) + 1]
+		end
 		if modInfo.type and modInfo.type == "cooldown" then
 			if not targetTier or targetTier == 0 then
 				return 0
@@ -590,6 +605,9 @@ function Workshop.getSideBonusDescription(data, targetTier)
 	end
 
 	local function getStepBonus(baseStep, stepType)
+		if data.values then
+			return data.values[(targetTier or 0) + 1]
+		end
 		if data.type and data.type == "cooldown" then
 			if targetTier == 0 then
 				return 0
@@ -642,6 +660,9 @@ function Workshop.getBonusValue(modInfo, targetTier, firstBonus)
 
 	local step = bonusStep[WheelOfDestiny.vocationId]
 	local function getStepBonus(baseStep, stepType)
+		if modInfo.values then
+			return modInfo.values[(targetTier or 0) + 1]
+		end
 		if modInfo.type and modInfo.type == "cooldown" then
 			if not targetTier or targetTier == 0 then
 				return 0

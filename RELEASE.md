@@ -1,3 +1,6 @@
+- **Wheel of Destiny - opisy perków:** opisy znów się wyświetlają, z pełnymi tekstami dla wszystkich profesji. Wcześniej kolorowe teksty były puste.
+- **Gem Atelier 15.40:** na serwerach z wersją 15.40 nowe okno z 8 naczyniami, Reshape i nowymi modami oraz układ koła z tej wersji. Starsze wersje bez zmian.
+- **Server Forge:** porównuje klienta serwera z oficjalnym i wypisuje w raporcie nowe funkcje, pakiety i układ koła. Niczego nie blokuje.
 - **Interfejs po świeżej instalacji.** Przywracamy brakujące kursory i ustawienia grafiki. Po aktualizacji zamknij i uruchom klienta jeszcze raz, aby wczytać rozmiar licznika przedmiotów. Opcje interfejsu mają widoczny pasek przewijania.
 - **Powiadomienia na życzenie.** Na nowej instalacji alerty Windows i telefonu oraz automatyczne zrzuty ekranu są wyłączone. Klient zachowuje zapisane wybory gracza.
 - **Logowanie po imporcie w Server Forge.** Nowy serwer i jego wersja są od razu dostępne w formularzu logowania. Pierwszy import nie wymaga restartu i nie wybiera domyślnej wersji 8.60.

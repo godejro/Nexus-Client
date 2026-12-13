@@ -25,6 +25,23 @@ function UIWidget:setTitle(title)
     self:setColor("#c0c0c0")
 end
 
+-- Coloured text built with setStringColor is a list { text, color, text, color, ... };
+-- the engine reads one string "{text, color}{text, color}".
+local setColoredString = UIWidget.setColoredText
+function UIWidget:setColoredText(text, dontFireLuaCall)
+    if type(text) == 'table' then
+        local parts = {}
+        for i = 1, #text, 2 do
+            local part = tostring(text[i])
+            if part ~= '' then
+                parts[#parts + 1] = '{' .. part .. ', ' .. tostring(text[i + 1] or '#ffffff') .. '}'
+            end
+        end
+        text = table.concat(parts)
+    end
+    return setColoredString(self, text, dontFireLuaCall or false)
+end
+
 function UIWidget:parseColoredText(text, default_color)
     default_color = default_color or "#ffffff"
     local result, last_pos = "", 1
