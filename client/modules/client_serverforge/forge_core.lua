@@ -1466,10 +1466,24 @@ function F.recoverTransaction(root, transaction)
     return journal
 end
 
-function F.install(root, assets, values, exe, expectedFingerprint, update, replaceShared)
-    if not isDir(P.join(root, 'profiles')) or not isDir(P.join(root, 'versions')) then
-        fail('Wskaz dokladny katalog OTC zawierajacy profiles i versions. Nie wybieram katalogu zastepczego.')
+-- A fresh client has no profiles/ and versions/ yet (the package does not
+-- ship them): the first added server creates them. Only in a real client
+-- folder, never in some other directory.
+function F.ensureFolders(root)
+    for _, name in ipairs({ 'profiles', 'versions' }) do
+        local path = P.join(root, name)
+        if not isDir(path) then
+            if not isFile(P.join(root, 'init.lua')) or not isDir(P.join(root, 'modules')) or not isDir(P.join(root, 'data')) then
+                fail('To nie jest katalog klienta (brak init.lua, modules lub data): ' .. root)
+            end
+            g_forge.makeDirs(checked(root, name))
+            if not isDir(path) then fail('Nie mozna utworzyc folderu: ' .. path .. ' (' .. g_forge.lastError() .. ')') end
+        end
     end
+end
+
+function F.install(root, assets, values, exe, expectedFingerprint, update, replaceShared)
+    F.ensureFolders(root)
     local others = F.otherClients(root)
     if #others > 0 then fail('Najpierw zamknij inne okna klienta: ' .. table.concat(others, ', ')) end
     local backupRoot = checked(root, 'sync-backups')
