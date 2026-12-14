@@ -517,6 +517,37 @@ local function sourceProcesses(root)
     return out
 end
 
+-- The added server this client belongs to, or nil. The asset build number
+-- (assets.json.sha256) must be the server's own ("42201"): official clients
+-- keep a SHA256 there, the same for many servers, which proves nothing.
+function F.sameServerProfile(here, root, assets)
+    local function ident(...)
+        for _, dir in ipairs({ ... }) do
+            local path = P.join(dir, 'assets.json.sha256')
+            if isFile(path) and not linked(path) and size(path) <= 256 then return trim(readText(path, 256)) end
+        end
+    end
+    local id, data = ident(root, assets), nil
+    for _, e in ipairs(list(assets)) do
+        if e.file and e.name:match('^appearances%-%x+%.dat$') then data = e.name break end
+    end
+    if not id or not data or not id:match('^[%w%-_.]+$') or #id >= 40 then return nil end
+    local found
+    for _, e in ipairs(list(P.join(here, 'profiles'))) do
+        local path = P.join(here, 'profiles', e.name, 'profile.json')
+        local ok, profile = pcall(loadJson, path)
+        if e.dir and ok and type(profile.assetPath) == 'string' and F.endpoint(profile.loginUrl) and not profile.transport then
+            local dir = P.join(here, (profile.assetPath:gsub('^/+', '')))
+            local rsa = profile.rsaMode == 'custom' and profile.rsaValue or profile.rsaMode
+            if type(rsa) == 'string' and rsa ~= '' and isFile(P.join(dir, data)) and ident(dir) == id then
+                if found and found.profile.loginUrl ~= profile.loginUrl then return nil end
+                found = found or { slug = e.name, path = path, profile = profile, rsa = rsa }
+            end
+        end
+    end
+    return found
+end
+
 -- ------------------------------------------------------------ detection
 function F.detectClient(source, runtime)
     local root = F.clientRoot(source)
@@ -616,6 +647,9 @@ function F.detectClient(source, runtime)
     end
     if isFile(P.join(root, 'conf/config.ini')) and isDir(P.join(root, 'bin')) then result.layout = 'cipsoft-qt'
     elseif isDir(P.join(root, 'data')) or isFile(P.join(root, 'client.pak')) then result.layout = 'otclient-resources'
+    elseif isFile(P.join(root, 'assets/catalog-content.json')) and (isFile(P.join(root, 'Qt6Core.dll')) or isFile(P.join(root, 'Qt5Core.dll'))) then
+        -- A server's own Qt client with everything in one folder (GTC).
+        result.layout = 'cipsoft-qt'
     else result.layout = 'unknown' end
 
     for _, image in ipairs(images) do
@@ -627,6 +661,24 @@ function F.detectClient(source, runtime)
                 for _, value in ipairs(literals.loginUrls or {}) do add(urls, value, image, 'loginUrl', 40) end
                 for _, value in ipairs(literals.rsaKeys or {}) do add(keys, value, image, 'rsaPublicKey', 40) end
             end
+        end
+    end
+
+    -- A client that names neither its login address nor its key (GTC) but
+    -- carries the data of a server already added here: it is a second client
+    -- of that server and gets its own entry with the same connection. Its
+    -- running process is then not read.
+    local twin
+    if not next(urls) and not next(keys) and #found.candidates == 1 then
+        twin = F.sameServerProfile(F.root(), root, found.candidates[1].path)
+        if twin then
+            runtime = false
+            add(urls, F.endpoint(twin.profile.loginUrl), twin.path, 'sameServerLoginUrl', 30)
+            add(keys, twin.rsa, twin.path, 'sameServerRsa', 30)
+            add(versions, F.versionNumber(twin.profile.clientVersion), twin.path, 'sameServerClientVersion', 30)
+            add(protocols, F.versionNumber(twin.profile.protocolVersion), twin.path, 'sameServerProtocolVersion', 30)
+            result.warnings[#result.warnings + 1] = 'Ten klient nie podaje adresu logowania. Ma dane gry serwera '
+                .. tostring(twin.profile.name or twin.slug) .. ', wiec uzywam polaczenia z tamtego profilu.'
         end
     end
 
@@ -806,6 +858,12 @@ function F.detectClient(source, runtime)
             { 'rsaMode', rsa:match('^%d+$') and 'custom' or rsa },
         })
         if rsa:match('^%d+$') then oset(values, 'rsaValue', rsa) end
+        if twin then
+            local title = images[1] and P.stem(images[1]) or P.name(root)
+            values.id = F.safeSlug(title)
+            values.name = #title <= 4 and title:upper() or title
+            result.separateProfile = values.id ~= twin.slug
+        end
         if result.layout == 'cipsoft-qt' then
             oset(values, 'clientOs', 2)
             if client >= 1530 and protocol >= 1530 then
@@ -844,7 +902,7 @@ function F.detectClient(source, runtime)
         -- packet, and some servers check it (Gunzodus keeps its own build
         -- number there, "42196", and answers "outdated client" otherwise).
         -- The server's own value is kept and installed with the assets.
-        for _, dir in ipairs({ root, found.candidates[1] and P.parent(found.candidates[1].path) or root }) do
+        for _, dir in ipairs({ root, found.candidates[1] and P.parent(found.candidates[1].path) or root, found.candidates[1] and found.candidates[1].path }) do
             local sidecar = P.join(dir, 'assets.json.sha256')
             if isFile(sidecar) and not linked(sidecar) and size(sidecar) <= 256 then
                 local ident = trim(readText(sidecar, 256))
@@ -1695,6 +1753,7 @@ function F.existingProfileFor(root, values, source)
 end
 
 function F.useExistingProfile(root, detection, source)
+    if detection and detection.separateProfile then return detection end
     local slug = detection and detection.values and F.existingProfileFor(root, detection.values, source)
     if slug and slug ~= detection.values.id then
         oset(detection.values, 'id', slug)

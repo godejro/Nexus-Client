@@ -18,6 +18,14 @@ mouseGrabberWidget = nil
 countWindow = nil
 logoutWindow = nil
 exitWindow = nil
+
+-- World containers a click always opens: depot chests, lockers, inbox and the
+-- Reward Chest. Quick loot works on corpses only, the server ignores it here.
+local REWARD_CHEST = 19250
+local ALWAYS_OPEN = {
+    [3497] = true, [3498] = true, [3499] = true, [3500] = true, [3502] = true, [12902] = true, [REWARD_CHEST] = true
+}
+local COLLECT_REWARDS = 'collect'
 bottomSplitter = nil
 limitedZoom = false
 currentViewMode = 0
@@ -831,6 +839,11 @@ function createThingMenu(menuPosition, lookThing, useThing, creatureThing)
                 menu:addOption(tr('Open'), function()
                     g_game.open(useThing)
                 end, shortcut)
+                if useThing:getId() == REWARD_CHEST and g_game.getFeature(GameThingQuickLoot) and useThing:getPosition().x ~= 0xffff then
+                    menu:addOption(tr('Collect all'), function()
+                        useMapThing(useThing, COLLECT_REWARDS)
+                    end)
+                end
             end
         else
             if useThing:isMultiUse() then
@@ -1131,8 +1144,32 @@ end
 local pendingMapUse
 local MAP_USE_TIMEOUT = 10000
 
+local ClientGatherAll = 255
+
+-- "Collect all" of the Reward Chest. The packet names only the chest: the
+-- server moves as many items as it allows at once and reports the rest.
+local function sendCollectAll(thing)
+    local protocol = g_game.getProtocolGame()
+    local pos = thing:getPosition()
+    if not protocol or not pos then return end
+    local msg = OutputMessage.create()
+    msg:addU8(ClientGatherAll)
+    msg:addU16(pos.x)
+    msg:addU16(pos.y)
+    msg:addU8(pos.z)
+    msg:addU16(thing:getId())
+    msg:addU8(math.max(0, thing:getStackPos()))
+    protocol:send(msg)
+end
+
 local function sendUse(thing, open)
-    if open then g_game.open(thing) else g_game.use(thing) end
+    if open == COLLECT_REWARDS then
+        if thing:getId() == REWARD_CHEST then sendCollectAll(thing) end
+    elseif open then
+        g_game.open(thing)
+    else
+        g_game.use(thing)
+    end
 end
 
 local function cancelMapUse()
@@ -1368,6 +1405,9 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                         -- For pickupable containers like quivers, backpacks, etc., open them instead of quicklooting
                         g_game.open(useThing)
                         return true
+                    elseif ALWAYS_OPEN[useThing:getId()] then
+                        useMapThing(useThing, true)
+                        return true
                     elseif g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
                         -- For containers in the world (not inside another container), quickloot
                         g_game.sendQuickLoot(1, useThing)
@@ -1524,7 +1564,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                             -- For pickupable containers like quivers, backpacks, etc., open them instead of quicklooting
                             useMapThing(useThing, true)
                             return true
-                        elseif table.find({ 3497, 3498, 3499, 3500, 3502, 12902 }, useThing:getId()) then
+                        elseif ALWAYS_OPEN[useThing:getId()] then
                             -- For depot chests, lockers, depot boxes, inbox, etc., always open them
                             useMapThing(useThing, true)
                             return true
@@ -1620,6 +1660,10 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
             -- SHIFT+Right click: quickloot on containers
             if mouseButton == MouseRightButton and keyboardModifiers == KeyboardShiftModifier then
                 if useThing and (useThing:isContainer() or useThing:isLyingCorpse()) then
+                    if ALWAYS_OPEN[useThing:getId()] and not useThing:getParentContainer() then
+                        useMapThing(useThing, true)
+                        return true
+                    end
                     if g_game.getFeature(GameThingQuickLoot) and modules.game_quickloot then
                         g_game.sendQuickLoot(1, useThing)
                         return true
@@ -1644,7 +1688,7 @@ function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, u
                     -- ONLY quickloot containers/corpses in the game world
                     if (useThing:isContainer() or useThing:isLyingCorpse()) and not useThing:getParentContainer() then
                         -- Only handle containers that are in the game world (not in inventory)
-                        if table.find({ 3497, 3498, 3499, 3500, 3502, 12902 }, useThing:getId()) then
+                        if ALWAYS_OPEN[useThing:getId()] then
                             -- For depot chests, lockers, depot boxes, inbox, etc., always open them
                             useMapThing(useThing, true)
                             return true
