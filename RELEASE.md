@@ -1,3 +1,4 @@
+- **Mapclick:** kliknięcie na minimapę znowu używa zwykłego chodzenia klienta. Postać nie wraca już do starego celu po drugim kliknięciu ani nie rusza sama po zatrzymaniu.
 - **Plecak:** przeciągnięty item trafia na pierwszy slot otwartego plecaka, a nie tam, gdzie jest myszka. Upuszczony na inny plecak dalej wpada do niego, a na taki sam stos - dołącza do stosu.
 - **Lista postaci:** klawisz Esc zawsze ją zamyka.
 - **Reward Chest:** kliknięcie otwiera skrzynię zamiast próbować ją zlootować. W menu skrzyni (prawy przycisk, a przy klasycznym sterowaniu Ctrl + klik) jest „Collect all”: zabiera tyle przedmiotów, ile serwer pozwala naraz.

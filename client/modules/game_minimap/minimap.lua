@@ -742,110 +742,6 @@ local function refreshVirtualFloors()
     mapController.ui.layersPanel.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
 end
 
-------------------------------------------------------------------------------
--- Map click walking like the official client. The client's own walk only
--- trusts tiles it has seen, so far clicks stopped after a few steps with
--- "There is no way". Here the whole route is planned over the known map
--- (unseen tiles allowed), then walked in short visible segments; each segment
--- is re-planned with what has become visible, until the destination.
-------------------------------------------------------------------------------
-local longWalk = nil
-local DIRS = {[0] = {0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}}
-
-function isLongWalking()
-    return longWalk ~= nil
-end
-
-function stopLongWalk()
-    if longWalk and longWalk.event then
-        removeEvent(longWalk.event)
-    end
-    longWalk = nil
-end
-
-local function samePos(a, b)
-    return a and b and a.x == b.x and a.y == b.y and a.z == b.z
-end
-
-local function posKey(p)
-    return p.x .. ',' .. p.y .. ',' .. p.z
-end
-
-local function failLongWalk()
-    stopLongWalk()
-    modules.game_textmessage.displayFailureMessage(tr('There is no way.'))
-end
-
--- Sends the next part of the route (up to 127 steps, the protocol limit) in
--- one go, like a right click: the server walks it without pauses.
-local function sendRoute(walk, player)
-    local start = player:getPosition()
-    local path = g_map.findPath(start, walk.dest, 60000, PathFindFlags.AllowNullTiles + PathFindFlags.AllowCreatures)
-    if type(path) ~= 'table' or #path == 0 then
-        return false
-    end
-    local dirs, route = {}, {[posKey(start)] = true}
-    local p = {x = start.x, y = start.y, z = start.z}
-    for i = 1, math.min(#path, 127) do
-        local d = DIRS[path[i]]
-        if not d then break end
-        p = {x = p.x + d[1], y = p.y + d[2], z = p.z}
-        dirs[#dirs + 1] = path[i]
-        route[posKey(p)] = true
-    end
-    if #dirs == 0 then return false end
-    walk.route, walk.endpoint = route, p
-    walk.lastPos, walk.lastMove = start, g_clock.millis()
-    g_game.autoWalk(dirs, start)
-    return true
-end
-
-local function longWalkTick()
-    local walk = longWalk
-    if not walk then return end
-    walk.event = scheduleEvent(longWalkTick, 100)
-    local player = g_game.getLocalPlayer()
-    if not g_game.isOnline() or not player then stopLongWalk() return end
-    local pos = player:getPosition()
-    if not pos or samePos(pos, walk.dest) or pos.z ~= walk.dest.z then stopLongWalk() return end
-    local now = g_clock.millis()
-    if not walk.route[posKey(pos)] then
-        stopLongWalk() -- off the route: the player took over (keyboard, other click)
-        return
-    end
-    if not samePos(pos, walk.lastPos) then
-        walk.lastPos, walk.lastMove, walk.failures = pos, now, 0
-    end
-    if samePos(pos, walk.endpoint) then
-        if not sendRoute(walk, player) then failLongWalk() end
-        return
-    end
-    -- Standing still on the route: the server stopped at an unknown obstacle.
-    -- Plan again with what is visible now.
-    if not player:isWalking() and now - walk.lastMove > 700 then
-        walk.failures = walk.failures + 1
-        if walk.failures > 3 or not sendRoute(walk, player) then failLongWalk() end
-    end
-end
-
-function walkTo(dest)
-    stopLongWalk()
-    local player = g_game.getLocalPlayer()
-    if not player or not dest then return false end
-    local pos = player:getPosition()
-    if not pos or pos.z ~= dest.z or Position.distance(pos, dest) <= 7 then
-        return player:autoWalk(dest)
-    end
-    local walk = {dest = {x = dest.x, y = dest.y, z = dest.z}, failures = 0}
-    if not sendRoute(walk, player) then
-        -- Nothing known about the way: let the client try its own walk.
-        return player:autoWalk(dest)
-    end
-    longWalk = walk
-    walk.event = scheduleEvent(longWalkTick, 100)
-    return true
-end
-
 local function onPositionChange()
     local player = g_game.getLocalPlayer()
     if not player then
@@ -1068,7 +964,6 @@ function saveExploredMap()
 end
 
 function mapController:onGameEnd()
-    stopLongWalk()
     if mapController.saveSizeEvent then removeEvent(mapController.saveSizeEvent) mapController.saveSizeEvent=nil end
     rememberMapSize()
     releaseWideMap(false,true)

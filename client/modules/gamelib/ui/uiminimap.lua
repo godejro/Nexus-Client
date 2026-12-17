@@ -275,12 +275,12 @@ function UIMinimap:onMousePress(pos, button)
     end
 end
 
--- Far map clicks walk the whole way (see game_minimap walkTo).
+-- The client's own walk, the same as a click on the game screen: one planner
+-- that continues far routes itself and corrects the way when the server stops
+-- it. A second planner in Lua used to fight with it (it kept its old goal
+-- after another click and walked back there).
 function UIMinimap.walkTo(player, pos)
-    local minimap = modules.game_minimap
-    if minimap and minimap.walkTo then
-        return minimap.walkTo(pos)
-    end
+    player:stopAutoWalk()
     return player:autoWalk(pos)
 end
 
