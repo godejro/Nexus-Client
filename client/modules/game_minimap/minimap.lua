@@ -742,6 +742,84 @@ local function refreshVirtualFloors()
     mapController.ui.layersPanel.automapLayers:setImageClip((virtualFloor * 14) .. ' 0 14 67')
 end
 
+------------------------------------------------------------------------------
+-- Far minimap clicks over unexplored ground. Walking is always the client's
+-- own (player:autoWalk); this only picks an intermediate square when the
+-- client finds no way: the last visible one on the way to the goal. Close to
+-- it the goal is tried again with what has become visible. There is no timer,
+-- so a stopped character never starts by itself, and the plan ends as soon
+-- as the client's walk does (arrow key, attack, stop) or on another click.
+------------------------------------------------------------------------------
+local FAR_DISTANCE = 7
+local FAR_SEARCH_NODES = 15000
+local FAR_STUCK_LEGS = 3
+local FAR_STEPS = {[0] = {0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}}
+local farWalk = nil
+
+function cancelFarWalk()
+    farWalk = nil
+end
+
+function walkTo(dest)
+    farWalk = nil
+    local player = g_game.getLocalPlayer()
+    if not player or not dest then return false end
+    local pos = player:getPosition()
+    player:stopAutoWalk()
+    if pos and pos.z == dest.z and Position.distance(pos, dest) > FAR_DISTANCE then
+        farWalk = {goal = {x = dest.x, y = dest.y, z = dest.z}, stuck = 0}
+    end
+    return player:autoWalk(dest)
+end
+
+-- The client found no way to the goal. True when another leg was started.
+function continueFarWalk()
+    local walk = farWalk
+    local player = g_game.getLocalPlayer()
+    local pos = player and player:getPosition()
+    -- A leg that cannot be walked either ends the plan.
+    if not walk or walk.leg or not pos or pos.z ~= walk.goal.z then
+        farWalk = nil
+        return false
+    end
+    local path = g_map.findPath(pos, walk.goal, FAR_SEARCH_NODES, PathFindFlags.AllowNullTiles)
+    local leg
+    if type(path) == 'table' then
+        local p = {x = pos.x, y = pos.y, z = pos.z}
+        for _, direction in ipairs(path) do
+            local step = FAR_STEPS[direction]
+            if not step then break end
+            p = {x = p.x + step[1], y = p.y + step[2], z = p.z}
+            local tile = g_map.getTile(p)
+            if not tile or not tile:isWalkable() then break end
+            leg = p
+        end
+    end
+    if leg and walk.length and #path >= walk.length then
+        walk.stuck = walk.stuck + 1
+    elseif leg then
+        walk.length, walk.stuck = #path, 0
+    end
+    if not leg or walk.stuck > FAR_STUCK_LEGS then
+        farWalk = nil
+        return false
+    end
+    walk.leg = leg
+    player:autoWalk(leg)
+    return true
+end
+
+local function followFarWalk(player, pos)
+    local walk = farWalk
+    if not walk then return end
+    if not player:isAutoWalking() or pos.z ~= walk.goal.z then
+        farWalk = nil
+    elseif walk.leg and Position.distance(pos, walk.leg) <= 2 then
+        walk.leg = nil
+        player:autoWalk(walk.goal)
+    end
+end
+
 local function onPositionChange()
     local player = g_game.getLocalPlayer()
     if not player then
@@ -752,6 +830,8 @@ local function onPositionChange()
     if not pos then
         return
     end
+
+    followFarWalk(player, pos)
 
     ensureStaticMinimapFloor(pos.z)
 
@@ -964,6 +1044,7 @@ function saveExploredMap()
 end
 
 function mapController:onGameEnd()
+    cancelFarWalk()
     if mapController.saveSizeEvent then removeEvent(mapController.saveSizeEvent) mapController.saveSizeEvent=nil end
     rememberMapSize()
     releaseWideMap(false,true)

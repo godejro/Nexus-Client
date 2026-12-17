@@ -1244,6 +1244,7 @@ end
 
 function processMouseAction(menuPosition, mouseButton, autoWalkPos, lookThing, useThing, creatureThing, attackCreature)
     cancelMapUse()
+    if modules.game_minimap and modules.game_minimap.cancelFarWalk then modules.game_minimap.cancelFarWalk() end
     local keyboardModifiers = g_keyboard.getModifiers()
 
     -- Options > Controls > "Walk with right mouse button": a right click on

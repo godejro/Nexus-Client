@@ -336,5 +336,8 @@ function clearMessages()
 end
 
 function LocalPlayer:onAutoWalkFail(player)
+    -- A far minimap click goes on over unexplored ground when it can.
+    local minimap = modules.game_minimap
+    if minimap and minimap.continueFarWalk and minimap.continueFarWalk() then return end
     modules.game_textmessage.displayFailureMessage(tr('There is no way.'))
 end
