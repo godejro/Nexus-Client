@@ -1,3 +1,5 @@
+- **Plecak:** przeciągnięty item trafia na pierwszy slot otwartego plecaka, a nie tam, gdzie jest myszka. Upuszczony na inny plecak dalej wpada do niego, a na taki sam stos - dołącza do stosu.
+- **Lista postaci:** klawisz Esc zawsze ją zamyka.
 - **Reward Chest:** kliknięcie otwiera skrzynię zamiast próbować ją zlootować. W menu skrzyni (prawy przycisk, a przy klasycznym sterowaniu Ctrl + klik) jest „Collect all”: zabiera tyle przedmiotów, ile serwer pozwala naraz.
 - **Server Forge - drugi klient tego samego serwera:** klient, który nie podaje adresu logowania (np. GTC), jest rozpoznawany po danych gry i dostaje osobny wpis na liście. Serwer, do którego należy, musi być już dodany.
 - **Sklep i tablica zadań w 15.40:** kategorie sklepu Misc, Outfits i Decorations oraz Hunting Task Shop znowu się wczytują. Doszły nowe oferty (Elite Promotion Point, Weekly Talisman, Reroll Token Limit), a zadania bounty pokazują właściwą liczbę zabitych potworów.

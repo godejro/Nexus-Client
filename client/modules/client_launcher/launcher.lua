@@ -758,6 +758,14 @@ local function moveSelection(step)
     selectRow(charRows[index])
 end
 
+-- Escape closes the list also when it lost the keyboard focus (e.g. to a
+-- "connecting" box that is already gone). A focused window gets the key first.
+local function escapeChars()
+    if not chars or not chars:isVisible() or g_game.isOnline() then return end
+    chars.back.onClick()
+    return true
+end
+
 -- ------------------------------------------------------------ message boxes
 -- Boxes before the game (connecting, character list loading, errors) get
 -- the launcher look; a box with only "Cancel" shows a moving bar.
@@ -969,6 +977,7 @@ function init()
         if keyCode == KeyDown then moveSelection(1) return true end
         return false
     end
+    g_keyboard.bindKeyPress('Escape', escapeChars)
     if CharacterList then
         CharacterList.onShown = showChars
         CharacterList.onHidden = hideChars
@@ -1065,6 +1074,7 @@ function terminate()
     local EG = entergame()
     if EG and savedPlace then EG.placeUnderLogo = savedPlace end
     hideWeb(true)
+    g_keyboard.unbindKeyPress('Escape', escapeChars)
     if savedDisplay then UIMessageBox.display = savedDisplay savedDisplay = nil end
     if CharacterList then CharacterList.onShown = nil CharacterList.onHidden = nil CharacterList.customVisible = nil end
     card:destroy() bar:destroy() win:destroy() chars:destroy()

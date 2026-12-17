@@ -27,6 +27,20 @@ function UIItem:onDragLeave(droppedWidget, mousePos)
     return true
 end
 
+-- An item put into an open container goes to its first slot, like in Tibia,
+-- instead of the slot under the mouse (index 255 = "add anywhere", the server
+-- puts it in front). Dropping right on a bag still puts it into that bag, on a
+-- stack of the same item still joins that stack, and moving an item inside one
+-- container is left as it is.
+local CONTAINER_ANY_SLOT = 255
+local function containerDropPosition(target, item, itemPos, toPos, forced)
+    if toPos.x ~= 65535 or toPos.y < 64 then return toPos end
+    if itemPos.x == 65535 and itemPos.y == toPos.y then return toPos end
+    local there = not forced and target:getItem() or nil
+    if there and (there:isContainer() or (item:isStackable() and there:getId() == item:getId())) then return toPos end
+    return { x = toPos.x, y = toPos.y, z = CONTAINER_ANY_SLOT }
+end
+
 function UIItem:onDrop(widget, mousePos, forced)
     self:setBorderWidth(0)
 
@@ -72,6 +86,8 @@ function UIItem:onDrop(widget, mousePos, forced)
     if itemPos.x == toPos.x and itemPos.y == toPos.y and itemPos.z == toPos.z then
         return false
     end
+
+    toPos = containerDropPosition(self, item, itemPos, toPos, forced)
 
     if item:getCount() > 1 then
         modules.game_interface.moveStackableItem(item, toPos)
