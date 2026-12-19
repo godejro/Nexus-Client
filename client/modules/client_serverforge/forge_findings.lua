@@ -129,8 +129,9 @@ end
 
 -- { [name] = opcode or false } for names the official clients do not have.
 -- A name is known by its table entry { address, length, value }.
+-- The third result has every name that was found, the known ones too.
 local function newPackets(exe, data, prefix, known)
-    local out, total, from = {}, 0, data.first
+    local out, total, from, seen = {}, 0, data.first, {}
     while true do
         local p = exe:find(prefix, from, true)
         if not p or p > data.last then break end
@@ -140,6 +141,7 @@ local function newPackets(exe, data, prefix, known)
         if nextName then name = name:sub(1, nextName - 1) end
         if name ~= '' then
             total = total + 1
+            seen[name] = true
             if not known[name] then
                 local address = data.address + (p - data.first)
                 local pointer = le32(address % 4294967296) .. le32(math.floor(address / 4294967296))
@@ -160,7 +162,7 @@ local function newPackets(exe, data, prefix, known)
         end
         if total % 40 == 0 then F.yield() end
     end
-    return out, total
+    return out, total, seen
 end
 F.newPackets = newPackets
 
@@ -216,19 +218,69 @@ local function clientTexts(root)
     end
 end
 
+-- ------------------------------------------------------------ features this client lacks
+-- texts: { [id] = ... } or nil, packets: { [name] = true } or nil. What cannot
+-- be read (packed exe, no text file) is told from the client version.
+function F.missingFeatures(texts, packets, clientVersion)
+    local out, found = {}, {}
+    if packets then
+        for _, feature in ipairs(K.missing) do
+            for name in feature.packets:gmatch('%S+') do if packets[name] then found[feature.name] = 'packets' end end
+        end
+    end
+    local n = 0
+    for id in pairs(texts or {}) do
+        n = n + 1
+        if n % 500 == 0 then F.yield() end
+        for _, feature in ipairs(K.missing) do
+            if id:sub(1, #feature.texts) == feature.texts then found[feature.name] = found[feature.name] or 'texts' end
+        end
+    end
+    local readable = texts ~= nil or packets ~= nil
+    local byVersion = not readable and (tonumber(clientVersion) or 0) >= K.missingFrom
+    for _, feature in ipairs(K.missing) do
+        local source = found[feature.name] or (byVersion and 'version') or nil
+        if source then out[#out + 1] = { name = feature.name, title = feature.title, source = source } end
+    end
+    return out, readable
+end
+
+local function addMissing(result, texts, packets, clientVersion)
+    local list, readable = F.missingFeatures(texts, packets, clientVersion)
+    result.missing, result.missingLines = list, {}
+    if #list > 0 and not readable then
+        result.missingLines[1] = 'Plikow klienta nie da sie odczytac, lista wedlug wersji ' .. tostring(clientVersion) .. ':'
+    end
+    for _, feature in ipairs(list) do result.missingLines[#result.missingLines + 1] = feature.title end
+end
+
 -- ------------------------------------------------------------ findings
 function F.clientFindings(root, clientVersion)
-    local result = { exe = nil, texts = {}, serverPackets = {}, clientPackets = {}, lines = {}, unsupported = 0 }
+    local result = { exe = nil, texts = {}, serverPackets = {}, clientPackets = {}, lines = {}, unsupported = 0, missing = {}, missingLines = {} }
     local function line(text) result.lines[#result.lines + 1] = text end
-
-    -- The official baseline starts at 15.25: an older client has features removed
-    -- since then, which are not news.
-    if (tonumber(clientVersion) or 1525) < 1525 then return result end
 
     F.progress('Porownanie z oficjalnym klientem...', 0, 0)
     F.yield()
     local qm = clientTexts(root)
     local texts = qm and F.readQm(g_forge.readFile(qm, MAX_QM)) or nil
+    local path, bytes = clientExe(root)
+    local exe = path and g_forge.readFile(path, bytes) or nil
+    F.yield()
+    local data = exe and constants(exe) or nil
+    local found, packetNames = {}, nil
+    if data then
+        for _, side in ipairs({ { 'serverPackets', 'GAMESERVER_MESSAGE_TYPE_' }, { 'clientPackets', 'GAMECLIENT_MESSAGE_TYPE_' } }) do
+            local new, _, seen = newPackets(exe, data, side[2], K[side[1]])
+            found[side[1]] = new
+            for name in pairs(seen) do packetNames = packetNames or {} packetNames[name] = true end
+        end
+    end
+    addMissing(result, texts, packetNames, clientVersion)
+
+    -- The official baseline starts at 15.25: an older client has features removed
+    -- since then, which are not news.
+    if (tonumber(clientVersion) or 1525) < 1525 then return result end
+
     if texts then
         local official = {}
         for key in K.officialTexts:gmatch('....') do official[key] = true end
@@ -263,16 +315,11 @@ function F.clientFindings(root, clientVersion)
         line('Brak czytelnego pliku tekstow (bin/client.en.qm).')
     end
 
-    local path, bytes = clientExe(root)
     if path then
         result.exe = P.name(path)
-        local exe = g_forge.readFile(path, bytes)
-        F.yield()
-        local data = constants(exe)
         if data then
-            for _, side in ipairs({ { 'serverPackets', 'GAMESERVER_MESSAGE_TYPE_', 'Nowy pakiet serwera' }, { 'clientPackets', 'GAMECLIENT_MESSAGE_TYPE_', 'Nowy pakiet klienta' } }) do
-                local known = K[side[1]]
-                for name, opcode in pairs((newPackets(exe, data, side[2], known))) do
+            for _, side in ipairs({ { 'serverPackets', nil, 'Nowy pakiet serwera' }, { 'clientPackets', nil, 'Nowy pakiet klienta' } }) do
+                for name, opcode in pairs(found[side[1]]) do
                     table.insert(result[side[1]], { name = name, opcode = opcode, supported = K.supportedPackets[name] == true })
                 end
                 table.sort(result[side[1]], function(a, b) return a.name < b.name end)
@@ -339,6 +386,10 @@ function F.saveFindings(root, slug, detection)
         end
         return out
     end
+    local missing = F.array()
+    for _, row in ipairs(r.missing or {}) do
+        missing[#missing + 1] = F.odict({ { 'name', row.name }, { 'title', row.title }, { 'source', row.source } })
+    end
     local texts = F.array()
     for i, row in ipairs(r.texts) do
         if i > MAX_SAVED then break end
@@ -351,6 +402,6 @@ function F.saveFindings(root, slug, detection)
     end
     F.writeJson(P.join(root, 'profiles', slug, 'client-findings.json'), F.odict({
         { 'exe', r.exe or '' }, { 'textCount', #r.texts }, { 'serverPackets', packets(r.serverPackets) },
-        { 'clientPackets', packets(r.clientPackets) }, { 'wheel', wheel }, { 'texts', texts },
+        { 'clientPackets', packets(r.clientPackets) }, { 'wheel', wheel }, { 'missing', missing }, { 'texts', texts },
     }))
 end

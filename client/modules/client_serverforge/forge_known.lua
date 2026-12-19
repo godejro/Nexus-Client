@@ -13,7 +13,23 @@ Forge.known = {
     -- Parts outside the official clients that this client can handle already.
     supportedTexts = { 'skill_wheel_', 'perk_' },
     supportedPackets = names('GEMATELIERGEMRESPONSE'),
-    wheelLayouts = {
+    -- Official features this client does not have yet (no window, or one that
+    -- does not talk to the server). A server's client has the feature when its
+    -- exe names one of the packets or its texts start with one of the prefixes.
+    -- Remove the entry here once the feature works in this client.
+    missingFrom = 1511, -- all of them are in the official 15.11 and 15.25 clients
+    missing = {
+        { name = 'houses', title = 'Houses w Cyclopedii (licytacja, przekazanie i oddanie domku)', packets = 'CYCLOPEDIASTATICHOUSEDATA CYCLOPEDIACURRENTHOUSEDATA CYCLOPEDIAHOUSEACTION', texts = 'houses_' },
+        { name = 'teamfinder', title = 'Team Finder', packets = 'TEAMFINDERTEAMLEADER TEAMFINDERTEAMMEMBER TEAMFINDERASSEMBLETEAM', texts = 'teamfinder_' },
+        { name = 'friends', title = 'Friends (lista znajomych i odznaki)', packets = 'FRIENDSYSTEMDATA FRIENDSYSTEMACTION', texts = 'friends_' },
+        { name = 'charactertrade', title = 'Character Trade (wystawienie postaci na aukcje)', packets = 'CHARACTER_TRADE_CONFIGURATION CHARACTERTRADECONFIGURATIONACTION', texts = 'charactertrade_' },
+        { name = 'depotsearch', title = 'Depot Search (szukanie itemow w depo)', packets = 'DEPOTSEARCHRESULT DEPOTSEARCHDETAILLIST OPENDEPOTSEARCH', texts = 'depot_search_' },
+        { name = 'podium', title = 'Podium potworow i bossow', packets = 'CONFIGURECREATUREPODIUM SETCREATUREPODIUMCONFIGURATION', texts = 'configure_boss_podium_' },
+        { name = 'outfitmemorial', title = 'Outfit Memorial (wlasciciele Golden i Royal Costume Outfit)', packets = 'OUTFITMEMORIAL', texts = 'outfitmemorial_' },
+        { name = 'mapdonations', title = 'Cyclopedia Map (odkrywanie obszarow i donacje)', packets = 'CYCLOPEDIAMAPDATA CYLOPEDIAMAPACTION', texts = 'cyclopediamap_confirm_donate' },
+        { name = 'transactiondetails', title = 'Szczegoly transakcji w Store', packets = 'TRANSACTIONDETAILS GETTRANSACTIONDETAILS', texts = 'transaction_details_' },
+        { name = 'hirelingname', title = 'Zmiana imienia hirelinga', packets = 'HIRELING_NAMECHANGE SETHIRELINGNAME', texts = 'request_hireling_name_change_' },
+    },    wheelLayouts = {
         { name = '15.30', from = 1525, official = true, rows = {
             '200,2,2,2,2,2,8,17,35,28,42',
             '150,4,4,4,4,4,5,5,5,5,5',

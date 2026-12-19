@@ -104,6 +104,7 @@ local function reportText(detection, extra)
         end
         section('Ostrzezenia', detection.warnings)
         section('Nowosci w kliencie serwera (ponad oficjalny klient)', detection.findings and detection.findings.lines)
+        section('Serwer moze to miec, Nexus jeszcze nie obsluguje (nie blokuje dodania)', detection.findings and detection.findings.missingLines)
         if detection.installation then
             add('')
             add('Zainstalowano profil: ' .. tostring(detection.installation.profile))

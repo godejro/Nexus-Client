@@ -1,3 +1,4 @@
+- **Server Forge:** raport pokazuje też funkcje, które klient serwera ma, a Nexus jeszcze nie obsługuje (np. Houses, Team Finder, Depot Search). Niczego nie blokuje.
 - **Highscores:** przycisk własnej pozycji pokazuje pełną stronę zamiast 5 wierszy.
 - **Party Hunt Analyser:** opcja Use Leader Prices liczy loot według cen ustawionych przez lidera w Cyclopedii. Wcześniej klient ich nie wysyłał.
 - **Exaltation Forge:** okno zamyka się, gdy serwer je zamknie (np. po błędzie).
