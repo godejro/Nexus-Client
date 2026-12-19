@@ -285,6 +285,12 @@ function TaskBoardController:syncBountyDifficultySelect()
         return
     end
 
+    -- A wheel move over the list would change the difficulty by accident, and
+    -- some servers charge a reroll token for every change.
+    if combo.setMouseScroll then
+        combo:setMouseScroll(false)
+    end
+
     local optionText = ({
         [1] = 'Beginner',
         [2] = 'Adept',

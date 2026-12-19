@@ -188,7 +188,7 @@ function TaskBoardController:claimReward()
 end
 
 function TaskBoardController:changeDifficulty(event)
-    -- event.data = selected option data (difficulty id set when populating the combobox)
+    -- event.data = the value attribute of the option in main_taskboard.html (1-4)
     local diffId = event and (tonumber(event.data) or tonumber(event.value)) or nil
     if not diffId then
         return

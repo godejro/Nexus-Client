@@ -1,3 +1,4 @@
+- **Bounty Tasks:** zmiana trudności (Beginner, Adept, Expert, Master) znowu działa, a reroll losuje potwory z wybranej trudności. Kółko myszy nie zmienia już trudności przypadkiem.
 - **Mapclick:** kliknięcie na minimapę znowu używa zwykłego chodzenia klienta. Postać nie wraca już do starego celu po drugim kliknięciu ani nie rusza sama po zatrzymaniu. Dalekie kliknięcia działają też przez nieodkryty teren.
 - **Plecak:** przeciągnięty item trafia na pierwszy slot otwartego plecaka, a nie tam, gdzie jest myszka. Upuszczony na inny plecak dalej wpada do niego, a na taki sam stos - dołącza do stosu.
 - **Lista postaci:** klawisz Esc zawsze ją zamyka.
