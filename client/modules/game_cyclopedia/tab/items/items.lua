@@ -1314,32 +1314,69 @@ function Cyclopedia.formatGold(value)
     return comma_value(value or 0)
 end
 
--- Send party loot items function
-function Cyclopedia.Items.sendPartyLootItems()
-    if not Cyclopedia.ItemList then return end
-    
-    local totalList = {}
-    for i, category in pairs(Cyclopedia.ItemList) do
-        local skipCategory = (i == 1000 or i == 30) -- Skip WeaponsAll and Gold categories
+-- "Use Leader Prices" in the Party Hunt Analyser counts loot with the prices
+-- the leader set here. The server knows only its own prices, so the leader
+-- sends the changed ones: own values and items set to the market average.
+local CLIENT_PARTY_ANALYZER = 0x2B
+local PARTY_PRICES_PER_PACKET = 500
+local PARTY_PRICES_DELAY = 1000
+local partyPricesSent = {}
+local partyPricesEvent = nil
 
-        if not skipCategory then
-            for _, itemInfo in ipairs(category) do
-                if itemInfo then
-                    local item = Item.create(itemInfo:getId())
-                    if item then
-                        local itemValue = Cyclopedia.Items.getCurrentItemValue(item)
-                        totalList[tonumber(itemInfo:getId())] = itemValue
-                    end
-                end
-            end
+function Cyclopedia.Items.sendPartyLootItems()
+    local protocol = g_game.isOnline() and g_game.getProtocolGame()
+    if not protocol then return 0 end
+
+    -- Items sent before are sent again: a removed price goes back to normal.
+    local ids = {}
+    for _, list in ipairs({ itemsData["customSalePrices"] or {}, itemsData["primaryLootValueSources"] or {}, partyPricesSent }) do
+        for id in pairs(list) do
+            id = tonumber(id)
+            if id and id > 0 and id <= 65535 then ids[id] = true end
+        end
+    end
+    local prices = {}
+    for id in pairs(ids) do
+        local item = Item.create(id)
+        if item then
+            local value = tonumber(Cyclopedia.Items.getCurrentItemValue(item)) or 0
+            prices[#prices + 1] = { id, math.max(0, math.floor(value)) }
+            partyPricesSent[id] = true
         end
     end
 
-	if g_game.sendPartyLootPrice then
-		g_game.sendPartyLootPrice(totalList)
-	end
+    for first = 1, #prices, PARTY_PRICES_PER_PACKET do
+        local last = math.min(first + PARTY_PRICES_PER_PACKET - 1, #prices)
+        local msg = OutputMessage.create()
+        msg:addU8(CLIENT_PARTY_ANALYZER)
+        msg:addU8(PARTYANALYZERACTION_PRICEVALUE)
+        msg:addU16(last - first + 1)
+        for i = first, last do
+            msg:addU16(prices[i][1])
+            msg:addU64(prices[i][2])
+        end
+        protocol:send(msg)
+    end
+    return #prices
 end
 
+-- A price changed: send it once the player stopped typing, only as a leader
+-- whose party uses leader prices.
+local function partyPricesChanged()
+    local analyser = modules.game_analyser
+    if not analyser or not analyser.usesOwnPartyPrices or not analyser.usesOwnPartyPrices() then return end
+    if partyPricesEvent then removeEvent(partyPricesEvent) end
+    partyPricesEvent = scheduleEvent(function()
+        partyPricesEvent = nil
+        if analyser.usesOwnPartyPrices() then Cyclopedia.Items.sendPartyLootItems() end
+    end, PARTY_PRICES_DELAY)
+end
+
+local changeCustomPrice = Cyclopedia.Items.onChangeCustomPrice
+function Cyclopedia.Items.onChangeCustomPrice(widget)
+    changeCustomPrice(widget)
+    partyPricesChanged()
+end
 function Cyclopedia.Items.addToDropTracker(itemId)
     if modules.game_analyser and modules.game_analyser.managerDropTracker then
         modules.game_analyser.managerDropTracker(itemId, true)
@@ -1542,6 +1579,7 @@ function Cyclopedia.Items.onChangeLootValue(self)
         -- Refresh the price display using the last selected item
         Cyclopedia.Items.showItemPrice(lastSelectedItem.data)
         Cyclopedia.Items.saveJson()
+        partyPricesChanged()
     end
 end
 

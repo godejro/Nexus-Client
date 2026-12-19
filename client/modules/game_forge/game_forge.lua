@@ -36,7 +36,11 @@ function ForgeController:onGameStart()
             forgeData = self.callbacks.forgeData,
             onOpenForge = self.callbacks.onOpenForge,
             onResourcesBalanceChange = self.callbacks.onResourcesBalanceChange,
-            forgeResultData = self.callbacks.forgeResultData
+            forgeResultData = self.callbacks.forgeResultData,
+            -- The server closes the window itself, e.g. after an error.
+            onCloseForgeCloseWindows = function()
+                if self.ui and not self.ui:isDestroyed() and self.ui:isVisible() then self:hide() end
+            end
         })
 
         if not ForgeButton then

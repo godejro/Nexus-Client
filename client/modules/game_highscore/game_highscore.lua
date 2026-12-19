@@ -374,8 +374,11 @@ function highscoreRequest(currentPage, typex, applyFilters)
         finishRequest()
         highscoreController.ui.last_update:setText('No response. Use Submit to retry.')
     end,10000)
+    -- "Own rank" has no page field, but the client always writes one, so the
+    -- server takes its first byte for the number of rows (page 1 gave 5 rows).
+    local page = typex == 1 and serverSide.totalInPages or currentPage
     g_game.requestHighscore(typex, categoryId, id, serverSide.world, serverSide.worldType, serverSide.battlEye,
-        currentPage, serverSide.totalInPages)
+        page, serverSide.totalInPages)
 end
 
 function requestInfo()

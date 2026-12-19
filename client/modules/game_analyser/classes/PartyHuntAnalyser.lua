@@ -113,12 +113,15 @@ function PartyHuntAnalyser.create()
 	end
 end
 
+local partyPricesOn = false
+
 function PartyHuntAnalyser:startEvent()
 	PartyHuntAnalyser.session = os.time()
 	if PartyHuntAnalyser.event then PartyHuntAnalyser.event:cancel() end
 end
 
 function PartyHuntAnalyser:reset()
+	partyPricesOn = false
 	PartyHuntAnalyser.launchTime = g_clock.millis()
 	PartyHuntAnalyser.session = os.time()
 
@@ -276,6 +279,24 @@ function PartyHuntAnalyser:updateWindow(updateMembers, ignoreVisible)
 
 end
 
+-- The party counts loot with this character's prices.
+function usesOwnPartyPrices()
+	local player = g_game.getLocalPlayer()
+	return player ~= nil and PartyHuntAnalyser.leaderID == player:getId() and PartyHuntAnalyser.lootType == PriceTypeEnum.Leader
+end
+
+-- Sends them once when leader prices get switched on.
+function sendOwnPartyPrices()
+	local on = usesOwnPartyPrices()
+	if on and not partyPricesOn then
+		local cyclopedia = modules.game_cyclopedia and modules.game_cyclopedia.Cyclopedia
+		if cyclopedia and cyclopedia.Items and cyclopedia.Items.sendPartyLootItems then
+			cyclopedia.Items.sendPartyLootItems()
+		end
+	end
+	partyPricesOn = on
+end
+
 function PartyHuntAnalyser:onPartyAnalyzer(startTime, leaderID, lootType, membersData, membersName)
 
 	-- Check if this looks like a reset response (all important data is zeros)
@@ -342,6 +363,7 @@ function PartyHuntAnalyser:onPartyAnalyzer(startTime, leaderID, lootType, member
 	PartyHuntAnalyser.session = os.time() - startTime
 	PartyHuntAnalyser.leaderID = leaderID
 	PartyHuntAnalyser.lootType = lootType
+	sendOwnPartyPrices()
 	
 	-- Clear the reset expectation flag since we received valid data
 	PartyHuntAnalyser.expectingResetResponse = false
